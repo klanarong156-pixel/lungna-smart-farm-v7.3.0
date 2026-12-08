@@ -1,0 +1,14 @@
+{
+  "name": "lungna-smart-farm-firebase-admin-tools",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "provision-member": "node ./provision-member.mjs"
+  },
+  "dependencies": {
+    "firebase-admin": "14.5.1"
+  }
+}

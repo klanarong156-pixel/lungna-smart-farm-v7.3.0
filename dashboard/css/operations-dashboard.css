@@ -1,0 +1,200 @@
+/* Operations-first dashboard presentation. Keep this layer separate so future device tiles can reuse the same status vocabulary. */
+:root {
+  --ops-accent: #39f5a5;
+  --ops-accent-soft: #39f5a51c;
+  --ops-warning: #fbbf24;
+  --ops-danger: #f87171;
+  --ops-info: #67d8f5;
+  --ops-line: #26364e;
+  --ops-surface: #111c30;
+  --ops-surface-raised: #142239;
+}
+
+.page-home .ops-home-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(220px, .55fr);
+  gap: 22px;
+  align-items: center;
+  padding: clamp(20px, 3vw, 32px);
+  border: 1px solid #294452;
+  border-radius: 24px;
+  background: radial-gradient(circle at 88% 10%, #39f5a51c, transparent 27%), linear-gradient(125deg, #111c30, #142a32);
+  box-shadow: 0 16px 40px #02061755;
+}
+.ops-home-hero .eyebrow { color: #73e4b5; }
+.ops-home-hero h1 { margin: 0; color: #f3f8ff; font-size: clamp(26px, 4vw, 38px); line-height: 1.2; letter-spacing: -.4px; }
+.ops-home-lead { max-width: 62ch; margin: 10px 0 17px; color: #a8b8ca; font-size: 13px; line-height: 1.65; }
+.ops-home-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.ops-connection, .ops-meta-chip { display: inline-flex; align-items: center; gap: 8px; min-height: 34px; padding: 7px 11px; border: 1px solid #31465d; border-radius: 999px; background: #0b1625; color: #c2d0df; font-size: 11px; font-weight: 650; }
+.ops-connection i, .ops-status-dot { width: 8px; height: 8px; border-radius: 50%; background: #708096; flex: none; }
+.ops-connection[data-state="online"] i { background: var(--ops-accent); box-shadow: 0 0 0 4px #39f5a522; }
+.ops-connection[data-state="connecting"] i, .ops-connection[data-state="reconnecting"] i { background: var(--ops-warning); }
+.ops-connection[data-state="error"] i { background: var(--ops-danger); }
+.ops-home-stamp { display: grid; grid-template-columns: 54px minmax(0, 1fr); align-items: center; gap: 11px; min-width: 0; padding: 15px; border: 1px solid #2b4654; border-radius: 18px; background: #0b1726a8; }
+.ops-home-stamp img { grid-row: span 2; width: 52px; height: 52px; object-fit: contain; }
+.ops-home-stamp span { align-self: end; color: #8fa2b8; font-size: 10px; }
+.ops-home-stamp b { align-self: start; color: #e5edf8; font-size: 13px; overflow-wrap: anywhere; }
+
+.ops-health-section { margin: 22px 0 14px; }
+.ops-section-head { display: flex; align-items: end; justify-content: space-between; gap: 14px; margin: 0 0 12px; }
+.ops-section-head h2 { margin: 0; color: var(--text); font-size: 17px; }
+.ops-section-head p:not(.eyebrow) { margin: 4px 0 0; color: var(--text-muted); font-size: 11px; }
+.ops-section-head .eyebrow { margin-bottom: 3px; }
+.ops-text-link { flex: none; border: 0; padding: 8px 0; background: transparent; color: var(--primary); font: 650 12px 'IBM Plex Sans Thai', sans-serif; cursor: pointer; }
+.ops-text-link:hover { color: #8affca; }
+.ops-health-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.ops-health-tile { min-width: 0; min-height: 132px; display: grid; align-content: start; gap: 7px; padding: 14px; border: 1px solid var(--ops-line); border-radius: 17px; background: linear-gradient(145deg, #111c30, #121f32); transition: border-color .15s ease, transform .15s ease; }
+.ops-health-tile:hover { transform: translateY(-1px); border-color: #3b536c; }
+.ops-health-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ops-health-icon { width: 29px; height: 29px; display: grid; place-items: center; border-radius: 10px; background: #173139; color: var(--ops-accent); font-size: 15px; }
+.ops-health-label { color: #8fa1b7; font: 750 9px Manrope, sans-serif; letter-spacing: 1px; }
+.ops-health-value { min-width: 0; color: #e5edf8; font-size: clamp(13px, 1.2vw, 16px); font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
+.ops-health-meta { min-width: 0; color: #94a3b8; font-size: 10px; line-height: 1.45; overflow-wrap: anywhere; }
+.ops-health-tile[data-state="online"] { border-color: #2b6656; background: linear-gradient(145deg, #112a2b, #111c30); }
+.ops-health-tile[data-state="online"] .ops-health-icon { background: #15372f; color: var(--ops-accent); }
+.ops-health-tile[data-state="warning"] { border-color: #705a2e; background: linear-gradient(145deg, #2b281d, #151f30); }
+.ops-health-tile[data-state="warning"] .ops-health-icon { background: #3a301c; color: var(--ops-warning); }
+.ops-health-tile[data-state="danger"], .ops-health-tile[data-state="offline"] { border-color: #70404a; background: linear-gradient(145deg, #2b202d, #151d30); }
+.ops-health-tile[data-state="danger"] .ops-health-icon, .ops-health-tile[data-state="offline"] .ops-health-icon { background: #3a2430; color: var(--ops-danger); }
+.ops-health-tile[data-state="unknown"] { border-style: dashed; }
+
+.page-home .ops-home-alert { display: flex; align-items: center; gap: 13px; margin: 14px 0; padding: 15px 17px; border: 1px solid #705a2e; border-radius: 17px; background: linear-gradient(105deg, #2b281d, #171f30); color: #f4d98c; }
+.ops-home-alert[data-level="danger"] { border-color: #70404a; background: linear-gradient(105deg, #2b202d, #171f30); color: #ffb0aa; }
+.ops-home-alert .home-alert-icon { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: 11px; background: #3a301c; font-weight: 800; }
+.ops-home-alert[data-level="danger"] .home-alert-icon { background: #3a2430; }
+.ops-home-alert>div { min-width: 0; flex: 1; }
+.ops-home-alert>div>b { display: block; color: #fff2cb; font-size: 13px; }
+.ops-home-alert>div>p { margin: 3px 0 0; color: #c4b88f; font-size: 11px; line-height: 1.5; }
+.ops-home-alert[data-level="danger"]>div>p { color: #d3a6a9; }
+.ops-home-alert .button { min-height: 38px; padding: 8px 12px; white-space: nowrap; }
+
+.ops-home-workspace { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(300px, .85fr); align-items: start; gap: 14px; margin-top: 14px; }
+.ops-home-column { min-width: 0; display: grid; align-content: start; gap: 14px; }
+.page-home .ops-live-panel { min-width: 0; margin: 0; padding: 18px; border: 1px solid var(--ops-line); border-radius: 19px; background: linear-gradient(145deg, #111c30, #121f32); }
+.ops-panel-heading, .ops-card-heading { display: flex; align-items: center; gap: 11px; margin-bottom: 14px; }
+.ops-panel-mark { width: 36px; height: 36px; display: grid; place-items: center; flex: none; border-radius: 12px; background: #173139; color: var(--ops-accent); font-size: 18px; }
+.ops-panel-heading .eyebrow, .ops-card-heading .eyebrow { margin: 0 0 2px; }
+.ops-panel-heading h2, .ops-card-heading h2 { margin: 0; font-size: 16px; }
+.ops-climate-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+.ops-climate-value { min-width: 0; min-height: 123px; display: grid; align-content: start; gap: 5px; padding: 13px; border: 1px solid #26364e; border-radius: 15px; background: #0d1929; }
+.ops-climate-value.climate-temperature, .ops-climate-value.climate-humidity, .ops-climate-value.climate-controller { border-color: #26364e; background: #0d1929; }
+.ops-climate-value>span:not(.climate-symbol) { color: #9aaabd; font-size: 10px; }
+.ops-climate-value strong { color: #f0f6ff; font: 800 clamp(16px, 2vw, 22px) Manrope, 'IBM Plex Sans Thai', sans-serif; overflow-wrap: anywhere; }
+.ops-climate-value small { color: #8292a7; font-size: 9px; line-height: 1.4; }
+.ops-climate-value .climate-symbol { font-size: 17px; }
+.ops-local-note { margin: 12px 0 0; color: #8798ad; font-size: 10px; line-height: 1.5; }
+.page-home .ops-water-card { padding: 18px; border: 1px solid var(--ops-line); border-radius: 19px; background: radial-gradient(circle at 100% 0, #39f5a511, transparent 31%), linear-gradient(145deg, #111c30, #121f32); }
+.ops-water-card .ops-card-heading { align-items: flex-start; }
+.ops-water-card .ops-card-heading>div { min-width: 0; flex: 1; }
+.ops-water-card #homePumpState { display: inline-flex; align-items: center; min-height: 30px; padding: 6px 10px; border: 1px solid #31465d; border-radius: 999px; background: #0b1726; color: #bdcadd; font-size: 11px; white-space: nowrap; }
+.ops-water-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 14px 0 10px; }
+.ops-water-facts>div { min-width: 0; padding: 11px; border: 1px solid #26364e; border-radius: 13px; background: #0d1929; }
+.ops-water-facts span, .ops-water-facts b { display: block; }
+.ops-water-facts span { color: #8fa1b7; font-size: 10px; }
+.ops-water-facts b { margin-top: 4px; color: #e5edf8; font-size: 12px; overflow-wrap: anywhere; }
+.ops-water-card .home-mode-hint { min-height: 20px; margin: 8px 0 12px; color: #a1b0c2; font-size: 11px; line-height: 1.45; }
+.ops-water-card .button { width: 100%; }
+.page-home .ops-equipment-card, .page-home .ops-insight-card { padding: 16px; border-radius: 18px; }
+.ops-equipment-card .home-panel-heading { margin-bottom: 9px; }
+.ops-equipment-card .home-panel-heading h2, .ops-insight-card .home-panel-heading h2 { font-size: 15px; }
+.ops-equipment-card .home-equipment-list { display: grid; gap: 3px; }
+.ops-equipment-card .home-device-row { min-height: 45px; border-color: #26364e; color: #dce7f5; }
+.ops-equipment-card .home-device-row[data-state="on"] b, .ops-equipment-card .home-device-row[data-state="online"] b { color: var(--ops-accent); }
+.ops-insights-stack { display: grid; gap: 10px; }
+.ops-insight-card .home-panel-heading { margin-bottom: 6px; }
+.ops-insight-card .home-local-note { margin: 7px 0 9px; font-size: 10px; line-height: 1.5; }
+.ops-insight-card .today-count-grid { margin: 8px 0; }
+
+.ops-page-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 4px 0 18px; }
+.ops-page-heading h1 { margin: 0; }
+.ops-page-heading .muted { max-width: 65ch; }
+.ops-page-tag { display: inline-flex; align-items: center; gap: 8px; padding: 9px 12px; border: 1px solid var(--ops-line); border-radius: 999px; background: #111c30; color: #b8c6d7; font-size: 10px; white-space: nowrap; }
+.ops-page-tag i { width: 7px; height: 7px; border-radius: 50%; background: var(--ops-info); }
+.ops-device-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
+.page-devices .ops-device-card { min-width: 0; padding: 18px; border: 1px solid var(--ops-line); border-radius: 19px; background: linear-gradient(145deg, #111c30, #121f32); }
+.page-devices .ops-controller-card { grid-column: 1 / -1; }
+.ops-device-head { display: flex; align-items: center; gap: 11px; margin-bottom: 15px; }
+.ops-device-icon { width: 39px; height: 39px; flex: none; display: grid; place-items: center; border-radius: 13px; background: #173139; color: var(--ops-accent); font-size: 18px; }
+.ops-device-title { min-width: 0; flex: 1; }
+.ops-device-title h2 { margin: 0; font-size: 15px; }
+.ops-device-title small { display: block; margin-top: 3px; color: #8292a7; font-size: 10px; }
+.ops-status-pill { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 6px 9px; border: 1px solid #31465d; border-radius: 999px; background: #202d40; color: #bdcadd; font-size: 10px; line-height: 1.3; }
+.ops-status-pill[data-state="online"] { border-color: #2b6656; background: #15372f; color: #7df0bb; }
+.ops-status-pill[data-state="warning"] { border-color: #705a2e; background: #3a301c; color: #f7d474; }
+.ops-status-pill[data-state="danger"], .ops-status-pill[data-state="offline"] { border-color: #70404a; background: #3a2430; color: #ffaaa5; }
+.ops-status-pill[data-state="unknown"] { color: #b1bdcb; }
+.ops-device-metric-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.ops-device-metric { min-width: 0; min-height: 68px; padding: 10px 11px; border: 1px solid #26364e; border-radius: 13px; background: #0d1929; }
+.ops-device-metric span, .ops-device-metric b, .ops-device-metric small { display: block; }
+.ops-device-metric span { color: #899bb0; font-size: 9px; }
+.ops-device-metric b { margin-top: 5px; color: #e5edf8; font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }
+.ops-device-metric small { margin-top: 3px; color: #8393a8; font-size: 9px; line-height: 1.4; }
+.ops-device-metric[data-emphasis="warning"] { border-color: #705a2e; background: #27251d; }
+.ops-device-metric[data-emphasis="warning"] b { color: #f7d474; }
+.ops-device-metric[data-emphasis="danger"] { border-color: #70404a; background: #2b202d; }
+.ops-device-metric[data-emphasis="danger"] b { color: #ffaaa5; }
+.ops-health-notice { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 13px; padding: 12px; border: 1px solid #705a2e; border-radius: 14px; background: #2b281d; color: #f2d986; }
+.ops-health-notice[hidden] { display: none; }
+.ops-health-notice[data-level="danger"] { border-color: #70404a; background: #2b202d; color: #ffb0aa; }
+.ops-health-notice-icon { width: 25px; height: 25px; flex: none; display: grid; place-items: center; border-radius: 8px; background: #3a301c; font-weight: 800; }
+.ops-health-notice[data-level="danger"] .ops-health-notice-icon { background: #3a2430; }
+.ops-health-notice b { display: block; color: #fff0c2; font-size: 11px; }
+.ops-health-notice[data-level="danger"] b { color: #ffccc8; }
+.ops-health-notice p { margin: 3px 0 0; color: #c4b88f; font-size: 10px; line-height: 1.5; }
+.ops-health-notice[data-level="danger"] p { color: #d3a6a9; }
+.ops-rtc-card[data-state="warning"] { border-color: #705a2e !important; background: linear-gradient(145deg, #2b281d, #121f32) !important; }
+.ops-rtc-card[data-state="danger"] { border-color: #70404a !important; background: linear-gradient(145deg, #2b202d, #121f32) !important; }
+.ops-rtc-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ops-rtc-caveat { margin: 11px 0 0; color: #8292a7; font-size: 10px; line-height: 1.5; }
+
+@media (min-width: 1280px) {
+  .ops-health-tile { min-height: 140px; padding: 16px; }
+}
+@media (max-width: 1050px) {
+  .ops-health-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ops-health-tile:last-child { grid-column: span 1; }
+  .ops-home-workspace { grid-template-columns: minmax(0, 1fr) minmax(280px, .8fr); }
+  .ops-device-metric-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 759px) {
+  #page-home.page.active { display: flex; flex-direction: column; }
+  #page-home .ops-health-section { order: 1; }
+  #page-home .ops-home-hero { order: 2; }
+  #page-home .ops-home-alert { order: 3; }
+  #page-home .ops-home-workspace { order: 4; }
+  .page-home .ops-home-hero { grid-template-columns: minmax(0, 1fr); gap: 15px; padding: 20px; }
+  .ops-home-stamp { grid-template-columns: 42px minmax(0, 1fr); padding: 11px 12px; }
+  .ops-home-stamp img { width: 40px; height: 40px; }
+  .ops-home-stamp b { font-size: 12px; }
+  .ops-section-head { align-items: flex-start; }
+  .ops-section-head p:not(.eyebrow) { max-width: 42ch; }
+  .ops-health-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ops-health-tile { min-height: 122px; padding: 12px; }
+  .ops-home-workspace { grid-template-columns: minmax(0, 1fr); }
+  .ops-home-side { grid-template-columns: minmax(0, 1fr); }
+  .ops-device-grid { grid-template-columns: minmax(0, 1fr); }
+  .page-devices .ops-controller-card { grid-column: auto; }
+  .ops-device-metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ops-rtc-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 430px) {
+  .ops-health-grid { gap: 8px; }
+  .ops-health-tile { min-height: 118px; padding: 10px; }
+  .ops-health-value { font-size: 13px; }
+  .ops-home-alert { align-items: flex-start !important; flex-wrap: wrap; }
+  .ops-home-alert>div { flex-basis: calc(100% - 48px); }
+  .ops-home-alert .button { margin-left: 47px; }
+  .ops-climate-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ops-climate-value:last-child { grid-column: 1 / -1; }
+  .ops-water-facts { grid-template-columns: minmax(0, 1fr); }
+  .ops-device-head { flex-wrap: wrap; }
+  .ops-device-head .ops-status-pill { margin-left: auto; }
+  .ops-page-tag { display: none; }
+  .ops-section-head .ops-text-link { max-width: 100px; text-align: right; white-space: normal; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ops-health-tile { transition: none; }
+  .ops-health-tile:hover { transform: none; }
+}
+
+.ops-insights-stack { grid-template-columns: minmax(0, 1fr); }

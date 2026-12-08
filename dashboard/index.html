@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0B1220"><meta name="description" content="สวนลุงนะ — SMART FARM MANAGEMENT SYSTEM สำหรับติดตามสวนและอุปกรณ์ ESP8266/MQTT">
+  <title>สวนลุงนะ · SMART FARM MANAGEMENT SYSTEM</title>
+  <link rel="manifest" href="./manifest.json"><link rel="icon" type="image/png" sizes="192x192" href="./assets/icons/suanlungna-pwa-192.png"><link rel="apple-touch-icon" href="./assets/icons/suanlungna-pwa-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./css/app.css"><link rel="stylesheet" href="./css/reference-layout.css?v=2.5.0"><link rel="stylesheet" href="./css/operations-dashboard.css?v=1.0.0"><link rel="stylesheet" href="./css/auth.css?v=1.0.0">
+  <script type="module" src="./js/auth-gate.js?v=1.0.0"></script>
+</head>
+<body data-auth-state="locked">
+  <main id="authGate" class="auth-gate" aria-labelledby="authTitle">
+    <section class="auth-card">
+      <div class="auth-brand"><img src="./assets/logo/suanlungna-farm-logo.webp" alt=""><span><b>สวนลุงนะ</b><small>SMART FARM MANAGEMENT SYSTEM</small></span></div>
+      <p class="eyebrow">SECURE ACCESS</p><h1 id="authTitle">เข้าสู่ระบบ</h1>
+      <p class="auth-intro">ใช้บัญชีที่เจ้าของระบบอนุมัติ เพื่อดูสถานะและใช้งาน Dashboard</p>
+      <form id="authForm" class="auth-form" autocomplete="on" hidden>
+        <label for="authEmailInput">อีเมล<input id="authEmailInput" name="email" type="email" autocomplete="username" inputmode="email" required></label>
+        <label for="authPasswordInput">รหัสผ่าน<input id="authPasswordInput" name="password" type="password" autocomplete="current-password" required></label>
+        <button id="authSubmit" type="submit">เข้าสู่ระบบ</button>
+      </form>
+      <p id="authStatus" class="auth-status" role="status" aria-live="polite">กำลังเริ่มต้น Firebase Authentication…</p>
+      <p class="auth-limit-note">ระบบตรวจสถานะสมาชิกและบทบาทจาก Firebase Realtime Database ก่อนเปิด Dashboard · หากยังไม่มีสิทธิ์ ให้ติดต่อผู้ดูแลระบบ</p>
+    </section>
+  </main>
+<div id="appShell" class="app-shell" hidden>
+  <header class="topbar">
+    <a class="brand topbar-brand" href="#home"><img src="./assets/logo/suanlungna-farm-logo.webp" alt="สวนลุงนะ"><span><b>สวนลุงนะ</b><small>SMART FARM MANAGEMENT SYSTEM</small></span></a>
+        <div class="header-status" aria-label="สถานะระบบ">
+      <span id="connection" class="connection-pill" data-state="offline"><i></i><span>ระบบออฟไลน์</span></span>
+      <span class="header-updated">อัปเดตล่าสุด <b id="headerUpdated">ยังไม่มีข้อมูล</b></span>
+    </div>
+    <div id="authIdentity" class="auth-identity" hidden><span id="authIdentityEmail"></span><b id="authIdentityRole"></b><button id="logoutButton" type="button">ออกจากระบบ</button></div>
+  </header>
+  <aside class="sidebar" aria-label="เมนูหลัก">
+    <a class="brand sidebar-brand" href="#home"><img src="./assets/logo/suanlungna-farm-logo.webp" alt="สวนลุงนะ"><span><b>สวนลุงนะ</b><small>SMART FARM MANAGEMENT SYSTEM</small></span></a>
+    <nav class="sidebar-nav" aria-label="เมนูหลัก">
+      <button data-nav="home" class="active" aria-label="ภาพรวม"><span class="nav-icon" aria-hidden="true">⌂</span>ภาพรวม</button>
+      <button data-nav="sensors" aria-label="เซ็นเซอร์"><span class="nav-icon" aria-hidden="true">⌁</span>เซ็นเซอร์</button>
+      <button data-nav="water" aria-label="ควบคุมอุปกรณ์"><span class="nav-icon" aria-hidden="true">◉</span>ควบคุม</button>
+      <button data-nav="alerts" aria-label="แจ้งเตือน"><span class="nav-icon" aria-hidden="true">!</span>แจ้งเตือน<span class="nav-badge" data-alert-badge hidden>0</span></button>
+      <button data-nav="reports" aria-label="รายงานและการเงิน"><span class="nav-icon" aria-hidden="true">▤</span>รายงานและการเงิน</button>
+      <button data-nav="settings" aria-label="ตั้งค่าระบบ"><span class="nav-icon" aria-hidden="true">⚙</span>ตั้งค่าระบบ</button>
+    </nav>
+    <div class="sidebar-footer"><img src="./assets/illustrations/farm-landscape.webp" alt=""><p>เทคโนโลยีเล็ก ๆ<br>เพื่อสวนที่ยั่งยืน</p></div>
+  </aside>
+  <main id="main">
+    <section class="page active page-home" id="page-home" data-page="home">
+      <section class="ops-home-hero" aria-label="ภาพรวมการทำงานของสวน">
+        <div><p class="eyebrow">OPERATIONS DASHBOARD · LIVE</p><h1>ภาพรวมการทำงาน</h1><p class="ops-home-lead">สรุปสถานะที่ยืนยันได้จาก MQTT และอุปกรณ์จริง พร้อมแยกข้อมูลที่ยังไม่ถูกรายงานออกจากอุปกรณ์ออฟไลน์</p><div class="ops-home-meta"><span id="heroConnection" class="ops-connection" data-state="offline"><i aria-hidden="true"></i><b>MQTT · ออฟไลน์</b></span><span id="heroHeartbeat" class="ops-meta-chip">ESP · รอ heartbeat</span></div></div>
+        <div class="ops-home-stamp"><img src="./assets/logo/suanlungna-icon.svg" alt=""><span>Heartbeat ล่าสุด</span><b id="heroUpdated">ยังไม่มีข้อมูล</b></div>
+      </section>
+      <section class="ops-health-section" aria-labelledby="homeHealthTitle">
+        <div class="ops-section-head"><div><p class="eyebrow">SYSTEM HEALTH</p><h2 id="homeHealthTitle">สถานะระบบสำคัญ</h2><p>สถานะล่าสุดของการเชื่อมต่อ อุปกรณ์ เวลา และเครือข่าย</p></div><button class="ops-text-link" type="button" data-route="devices">รายละเอียดอุปกรณ์ →</button></div>
+        <div class="ops-health-grid" role="list" aria-label="สถานะอุปกรณ์และบริการ">
+          <article class="ops-health-tile" id="healthMqtt" data-state="unknown" role="listitem"><div class="ops-health-top"><span class="ops-health-icon" aria-hidden="true">⇄</span><span class="ops-health-label">MQTT</span></div><b class="ops-health-value" id="homeMqttStatus">รอการเชื่อมต่อ</b><small class="ops-health-meta" id="homeMqttMeta">ยังไม่มีข้อมูลจาก broker</small></article>
+          <article class="ops-health-tile" id="healthEsp" data-state="unknown" role="listitem"><div class="ops-health-top"><span class="ops-health-icon" aria-hidden="true">▣</span><span class="ops-health-label">ESP8266</span></div><b class="ops-health-value" id="homeEsp" data-state="unknown">ยังไม่มีข้อมูล</b><small class="ops-health-meta" id="homeEspMeta">รอ heartbeat</small></article>
+          <article class="ops-health-tile" id="healthDht" data-state="unknown" role="listitem"><div class="ops-health-top"><span class="ops-health-icon" aria-hidden="true">◌</span><span class="ops-health-label">DHT11</span></div><b class="ops-health-value" id="homeDhtStatus">รอข้อมูล</b><small class="ops-health-meta" id="homeDhtMeta">ยังไม่มีค่าที่ได้รับ</small></article>
+          <article class="ops-health-tile" id="healthRtc" data-state="unknown" role="listitem"><div class="ops-health-top"><span class="ops-health-icon" aria-hidden="true">◷</span><span class="ops-health-label">DS3231 / RTC</span></div><b class="ops-health-value" id="homeRtcStatus">ยังไม่มีข้อมูล</b><small class="ops-health-meta" id="homeRtcMeta">รอสถานะเวลา</small></article>
+          <article class="ops-health-tile" id="healthNetwork" data-state="unknown" role="listitem"><div class="ops-health-top"><span class="ops-health-icon" aria-hidden="true">⌁</span><span class="ops-health-label">NETWORK / IP</span></div><b class="ops-health-value" id="homeNetworkStatus">ยังไม่มีข้อมูล</b><small class="ops-health-meta" id="homeNetworkMeta">รอสถานะจาก heartbeat</small></article>
+        </div>
+      </section>
+      <section id="homeAlert" class="home-alert-card ops-home-alert" data-level="clear" role="status" aria-live="polite" hidden><span class="home-alert-icon" aria-hidden="true">!</span><div><b id="homeAlertTitle">ระบบปกติ</b><p id="homeAlertDetail">ยังไม่มีเหตุให้แจ้งเตือน</p></div><button id="homeAlertAction" class="button secondary" data-route="system" type="button">ตรวจระบบ</button></section>
+      <div class="ops-home-workspace">
+        <div class="ops-home-column">
+          <section class="home-live-panel ops-live-panel" aria-label="ข้อมูลเซนเซอร์และตัวควบคุม">
+            <div class="ops-panel-heading"><span class="ops-panel-mark" aria-hidden="true">⌁</span><div><p class="eyebrow">ENVIRONMENT</p><h2>สภาพแวดล้อม</h2></div></div>
+            <div class="home-climate-grid ops-climate-grid">
+              <article class="home-climate-value ops-climate-value climate-temperature"><span class="climate-symbol" aria-hidden="true">🌡️</span><span>อุณหภูมิอากาศ</span><strong id="temperature">—</strong><small>DHT11 · ข้อมูลจากเซนเซอร์</small></article>
+              <article class="home-climate-value ops-climate-value climate-humidity"><span class="climate-symbol" aria-hidden="true">💧</span><span>ความชื้นอากาศ</span><strong id="humidity">—</strong><small>DHT11 · ข้อมูลจากเซนเซอร์</small></article>
+              <article class="home-climate-value ops-climate-value climate-controller"><span class="climate-symbol" aria-hidden="true">▣</span><span>โหมดตัวควบคุม</span><strong id="homeModeStatus">รอโหมดจาก ESP</strong><small>สถานะจาก ESP8266</small></article>
+            </div>
+            <p class="home-local-note ops-local-note">ไม่มีข้อมูลความชื้นดินใน heartbeat ที่ตรวจสอบได้ จึงไม่แสดงค่าประมาณแทน</p>
+          </section>
+          <section class="card ops-water-card" aria-labelledby="homeWaterTitle">
+            <div class="ops-card-heading"><span class="ops-panel-mark" aria-hidden="true">◉</span><div><p class="eyebrow">WATER CONTROL</p><h2 id="homeWaterTitle">สถานะระบบน้ำ</h2></div><strong id="homePumpState" data-state="unknown">รอสถานะปั๊มน้ำ</strong></div>
+            <div class="ops-water-facts"><div><span>เวลาทำงานรอบนี้</span><b id="homePumpRuntime">ยังไม่มีข้อมูล</b></div><div><span>ตารางการทำงานบน ESP</span><b id="homeNextSchedule">รอข้อมูลจาก ESP</b></div></div>
+            <p id="homeModeHint" class="home-mode-hint">รอสถานะ AUTO/MANUAL จาก ESP</p><button class="button primary" type="button" data-route="water">เปิดระบบน้ำและตารางเวลา</button>
+          </section>
+        </div>
+        <div class="ops-home-column ops-home-side">
+          <section class="card home-equipment-card ops-equipment-card" aria-labelledby="homeEquipmentTitle"><div class="home-panel-heading"><span class="equipment-bolt" aria-hidden="true">ϟ</span><div><p class="eyebrow">RELAY · 4 CHANNELS</p><h2 id="homeEquipmentTitle">อุปกรณ์ในสวน</h2></div><button class="home-insight-link" data-route="water" type="button">ดูสถานะ →</button></div><div class="home-equipment-list"><button class="home-device-row" data-home-relay="pump" data-state="unknown"><i class="home-device-dot"></i><span>ปั๊มน้ำ</span><b data-home-relay-status>รอข้อมูล</b><span class="home-row-chevron" aria-hidden="true">›</span></button><button class="home-device-row" data-home-relay="zone1" data-state="unknown"><i class="home-device-dot"></i><span>โซน 1</span><b data-home-relay-status>รอข้อมูล</b><span class="home-row-chevron" aria-hidden="true">›</span></button><button class="home-device-row" data-home-relay="lighthome" data-state="unknown"><i class="home-device-dot"></i><span>ไฟบ้าน</span><b data-home-relay-status>รอข้อมูล</b><span class="home-row-chevron" aria-hidden="true">›</span></button><button class="home-device-row" data-home-relay="lightsala" data-state="unknown"><i class="home-device-dot"></i><span>ไฟศาลา</span><b data-home-relay-status>รอข้อมูล</b><span class="home-row-chevron" aria-hidden="true">›</span></button></div></section>
+          <section class="home-insights-grid ops-insights-stack" aria-label="สรุปการทำงานของสวน"><article class="card home-insight-card ops-insight-card home-sensor-shortcut"><div class="home-panel-heading"><span class="insight-icon insight-trend" aria-hidden="true">⌁</span><h2>ข้อมูลเซ็นเซอร์</h2></div><p class="home-local-note">ดูค่าล่าสุด เวลาได้รับข้อมูล และแนวโน้มย้อนหลังเฉพาะข้อมูลที่บันทึกจริง</p><button class="home-insight-link" data-route="sensors" type="button">ดูรายละเอียดเซ็นเซอร์ →</button></article><article class="card home-insight-card ops-insight-card home-today-card" aria-labelledby="homeTodayTitle"><div class="home-panel-heading"><span class="insight-icon insight-events" aria-hidden="true">▤</span><h2 id="homeTodayTitle">สรุปวันนี้</h2></div><div class="today-count-grid"><div><b id="todayRelayChanges">0</b><span>รายงานสถานะรีเลย์</span></div><div><b id="todayAlerts">0</b><span>เหตุการณ์ผิดปกติ</span></div></div><p id="todaySummaryNote" class="home-local-note">ไม่มีเหตุการณ์ที่บันทึกไว้วันนี้</p><button class="home-insight-link" data-route="events" type="button">ดูเหตุการณ์และแจ้งเตือน →</button></article></section>
+        </div>
+      </div>
+    </section>
+    <section class="page page-sensors" id="page-sensors" data-page="sensors">
+      <div class="page-heading"><div><p class="eyebrow">SENSOR READINGS</p><h1>เซ็นเซอร์</h1><p class="muted">ข้อมูลจาก DHT11 พร้อมเวลาได้รับและสถานะความสดใหม่</p></div><span class="reference-badge">แหล่งข้อมูล: ESP8266</span></div>
+      <section class="sensor-live-grid" aria-label="ค่าล่าสุดจาก DHT11">
+        <article class="card sensor-live-card temperature"><span class="sensor-symbol" aria-hidden="true">🌡</span><span>อุณหภูมิ</span><strong id="sensorDetailTemp">ยังไม่มีข้อมูล</strong><small>DHT11 · องศาเซลเซียส</small></article>
+        <article class="card sensor-live-card humidity"><span class="sensor-symbol" aria-hidden="true">💧</span><span>ความชื้นสัมพัทธ์</span><strong id="sensorDetailHumidity">ยังไม่มีข้อมูล</strong><small>DHT11 · % RH</small></article>
+      </section>
+      <section class="card sensor-freshness-card" aria-live="polite"><div><span class="eyebrow">DATA FRESHNESS</span><h2>สถานะข้อมูล</h2><p id="sensorDetailUpdated">ยังไม่มี timestamp จากข้อมูลจริง</p></div><span id="sensorFreshness" class="status-badge neutral" data-state="unknown">ไม่มีข้อมูล</span></section>
+      <section class="card sensor-trend-panel"><div class="section-title"><div><p class="eyebrow">LOCAL HISTORY</p><h2>แนวโน้ม 24 ชั่วโมง</h2></div><span class="reference-badge">ข้อมูลในเบราว์เซอร์นี้</span></div><div id="sensorTrendChart" class="sensor-trend-chart"><p class="empty-state">ยังไม่มีข้อมูลเพียงพอสำหรับกราฟ</p></div><p class="sensor-history-note">กราฟใช้ตัวอย่างจากข้อมูล DHT11 ที่ Dashboard บันทึกในเบราว์เซอร์นี้เท่านั้น · ไม่มีข้อมูลข้ามอุปกรณ์</p></section>
+      <section class="card sensor-threshold-summary"><div><p class="eyebrow">ALERT THRESHOLDS</p><h2>เกณฑ์แจ้งเตือน</h2><p>ใช้เฉพาะการตั้งค่าที่บันทึกไว้ในเบราว์เซอร์นี้</p></div><div class="threshold-values"><span>อุณหภูมิ <b id="sensorTempThresholdSummary">—</b></span><span>ความชื้น <b id="sensorHumidityThresholdSummary">—</b></span></div><button class="button secondary" type="button" data-route="settings">ไปที่ตั้งค่าระบบ</button></section>
+    </section>
+
+    <section class="page page-water" id="page-water" data-page="water">
+      <div class="page-heading route-heading"><span class="route-icon water-route-icon" aria-hidden="true">◉</span><div><p class="eyebrow">IRRIGATION STATUS</p><h1>ระบบน้ำ</h1><p class="muted">ดูสถานะและควบคุมอุปกรณ์ได้เมื่อ MQTT/ESP พร้อม</p></div><span class="reference-badge">ข้อมูลจาก ESP8266</span></div>
+      <div class="water-status-strip card"><span class="status-light" data-status-for="waterDevice"></span><b>สถานะอุปกรณ์</b><strong id="waterDevice">ยังไม่มีข้อมูล</strong><span class="strip-divider"></span><span>โหมด</span><strong class="water-mode-chip" id="waterMode">ยังไม่มีข้อมูล</strong></div>
+      <div class="water-workspace">
+        <div class="water-control-column">
+          <section class="card relay-panel water-control-panel" aria-labelledby="relayPanelTitle">
+            <div class="panel-heading"><span class="panel-heading-icon">⚙</span><div><h2 id="relayPanelTitle">ควบคุมอุปกรณ์</h2><p class="muted">สั่งงานรีเลย์และตั้งค่าโหมดการทำงาน</p></div></div>
+            <div class="mode-switch-bar"><div><span class="card-label">โหมดการทำงานจาก ESP</span><strong id="waterModeLabel">ยังไม่มีข้อมูล</strong></div><div class="button-row"><button class="button secondary" data-mode="AUTO">AUTO</button><button class="button secondary" data-mode="MANUAL">MANUAL</button></div><p id="modeFeedback" class="muted" role="status"></p></div>
+            <div class="relay-list" id="waterRelays"></div>
+          </section>
+        </div>
+        <section class="card schedule-panel" aria-labelledby="scheduleTitle">
+          <div class="panel-heading"><span class="panel-heading-icon schedule-heading-icon">◷</span><div><h2 id="scheduleTitle">ตารางเวลา</h2><p class="muted">ตั้งเวลาเปิด–ปิดอุปกรณ์อัตโนมัติ</p></div><span class="schedule-add-label">สูงสุด 4 ช่วง</span></div>
+          <label class="schedule-relay-label" for="scheduleRelay">เลือกอุปกรณ์<select id="scheduleRelay"><option value="pump">ปั๊มน้ำ</option><option value="zone1">โซน 1</option><option value="lighthome">ไฟบ้าน</option><option value="lightsala">ไฟศาลา</option></select></label>
+          <p id="scheduleModeHint" class="schedule-mode-hint" role="status"></p><div id="scheduleEditor"><p class="muted">รอสถานะตารางจาก ESP8266</p></div><p id="scheduleFeedback" class="muted" role="status" aria-live="polite"></p>
+          <div class="schedule-note"><span aria-hidden="true">ⓘ</span><p>คำสั่งจะทำงานเมื่ออุปกรณ์ยืนยันสถานะ และใช้เวลาของ ESP8266</p></div>
+        </section>
+      </div>
+      <div class="notice water-safety-note"><b>ความปลอดภัย</b><span>ESP8266 เป็นผู้ควบคุมรีเลย์และ safety logic · Dashboard ไม่เปลี่ยนสถานะล่วงหน้า</span></div>
+    </section>
+
+    <section class="page page-devices" id="page-devices" data-page="devices">
+      <div class="ops-page-heading"><div><p class="eyebrow">DEVICE HEALTH</p><h1>สถานะอุปกรณ์</h1><p class="muted">Telemetry จาก ESP8266 · สถานะที่ไม่มีข้อมูลจะแยกจากออฟไลน์</p></div><span class="ops-page-tag"><i aria-hidden="true"></i>Heartbeat เป็นแหล่งข้อมูลหลัก</span></div>
+      <div class="ops-device-grid">
+        <article class="card ops-device-card ops-controller-card"><header class="ops-device-head"><span class="ops-device-icon" aria-hidden="true">▣</span><div class="ops-device-title"><h2>ESP8266 Controller</h2><small>ตัวควบคุมหลัก · Wi-Fi และ MQTT</small></div><span id="deviceEspStatus" class="ops-status-pill" data-state="unknown">ยังไม่มีข้อมูล</span></header><div class="ops-device-metric-grid">
+          <div class="ops-device-metric"><span>Firmware</span><b id="deviceFirmware">ยังไม่มีข้อมูล</b></div><div class="ops-device-metric" id="deviceIpMetric"><span>IP Address</span><b id="deviceIp">ยังไม่มีข้อมูล</b><small id="deviceIpStatus">ยังไม่ได้รับข้อมูล</small></div><div class="ops-device-metric"><span>Wi-Fi RSSI</span><b id="deviceRssi">ยังไม่มีข้อมูล</b></div><div class="ops-device-metric"><span>Free Heap</span><b id="deviceHeap">ยังไม่มีข้อมูล</b></div><div class="ops-device-metric"><span>Device ID</span><b id="deviceId">ยังไม่มีข้อมูล</b></div><div class="ops-device-metric"><span>Reset Reason</span><b id="deviceReset">ยังไม่มีข้อมูล</b></div><div class="ops-device-metric"><span>เวลาทำงาน (Uptime)</span><b id="deviceUptime">ยังไม่มีข้อมูล</b></div><div class="ops-device-metric"><span>Heartbeat ล่าสุด</span><b id="deviceControllerUpdated">ยังไม่มีข้อมูล</b></div>
+        </div></article>
+        <article class="card ops-device-card ops-sensor-card"><header class="ops-device-head"><span class="ops-device-icon" aria-hidden="true">♨</span><div class="ops-device-title"><h2>DHT11</h2><small>อุณหภูมิและความชื้นสัมพัทธ์</small></div><span id="sensorStatus" class="ops-status-pill" data-state="unknown">รอ DHT11</span></header><div class="ops-device-metric-grid"><div class="ops-device-metric"><span>อุณหภูมิ</span><b id="deviceTemp">ยังไม่มีข้อมูล</b></div><div class="ops-device-metric"><span>ความชื้นสัมพัทธ์</span><b id="deviceHumidity">ยังไม่มีข้อมูล</b></div><div class="ops-device-metric"><span>ตำแหน่ง</span><b>สวนลุงนะ</b></div><div class="ops-device-metric"><span>อัปเดตข้อมูลล่าสุด</span><b id="sensorUpdated">ยังไม่มีข้อมูล</b></div></div></article>
+        <article id="rtcDeviceCard" class="card ops-device-card ops-rtc-card" data-state="unknown"><header class="ops-device-head"><span class="ops-device-icon" aria-hidden="true">◷</span><div class="ops-device-title"><h2>DS3231 · Real-Time Clock</h2><small>สถานะนาฬิกาและแหล่งเวลาของอุปกรณ์</small></div><span id="rtcStatusBadge" class="ops-status-pill" data-state="unknown">ยังไม่มีข้อมูล</span></header>
+          <div id="rtcFaultNote" class="ops-health-notice" data-level="warning" role="status" aria-live="polite" hidden><span class="ops-health-notice-icon" aria-hidden="true">!</span><div><b id="rtcNoticeTitle">สถานะ RTC ยังไม่พร้อม</b><p id="rtcNoticeDetail">รอ telemetry จาก ESP8266</p></div></div>
+          <div class="ops-device-metric-grid ops-rtc-metrics"><div class="ops-device-metric"><span>สถานะ DS3231</span><b id="rtcState">ยังไม่มีข้อมูล</b></div><div class="ops-device-metric"><span>แหล่งเวลาปัจจุบัน</span><b id="clockSourceState">ยังไม่มีข้อมูล</b></div><div class="ops-device-metric"><span>NTP</span><b id="ntpState">ยังไม่มีข้อมูล</b></div><div class="ops-device-metric"><span>เวลาผ่าน validation</span><b id="clockValidState">ยังไม่มีข้อมูล</b></div><div class="ops-device-metric"><span>เวลา ESP</span><b id="espClock">ยังไม่มีข้อมูล</b></div><div class="ops-device-metric"><span>วันที่ ESP</span><b id="espDate">ยังไม่มีข้อมูล</b></div></div>
+          <p class="ops-rtc-caveat">“RTC ไม่พร้อม” อ้างอิงจาก heartbeat เท่านั้น · ถ้าแหล่งเวลาเป็น NTP จะแสดงแยกให้ชัด และไม่สรุปว่า Wi-Fi ออฟไลน์จากการไม่มี IP</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="page" id="page-system" data-page="system">
+      <div class="page-heading"><div><p class="eyebrow">SYSTEM SETTINGS</p><h1>ตั้งค่าระบบ</h1><p class="muted">การเชื่อมต่อ MQTT, เกณฑ์แจ้งเตือน และการตรวจสอบระบบ</p></div><span class="reference-badge">การตั้งค่าและสถานะ</span></div>
+      <div class="system-step-list">
+        <details class="system-step" open><summary><span class="step-number">1</span><span class="step-title"><b>การเชื่อมต่อ MQTT</b><small>ตั้งค่าข้อมูลสำหรับเชื่อมต่อกับ MQTT Broker</small></span><span class="step-arrow" aria-hidden="true">⌄</span></summary><div class="system-step-body">
+          <div class="system-connection-status"><span class="system-status-dot" id="connectionHeroState">พร้อม</span><div><p class="eyebrow">สถานะการเชื่อมต่อ</p><b id="mqttAutoStatus">พร้อมเชื่อมต่อ</b><small id="mqttAutoDetail">รอ MQTT password สำหรับการเชื่อมต่อครั้งแรก</small></div></div>
+          <div class="mqtt-config-grid"><div class="mqtt-config-item"><span>Broker WSS endpoint</span><output id="brokerHost" class="mqtt-static-value">wss://w1ee1d8d.ala.asia-southeast1.emqxsl.com:8084/mqtt</output></div><div class="mqtt-config-item"><span>MQTT username</span><output id="mqttUser" class="mqtt-static-value">smartfarm-dashboard</output></div><label>MQTT password<input id="mqttPass" type="password" autocomplete="current-password" placeholder="กรอก MQTT password"></label></div>
+          <p class="credential-note">ตั้ง Broker, WSS port 8084 และ path /mqtt ไว้แล้ว · กรอกเฉพาะ MQTT password · ต้องผ่าน Firebase Authentication และ membership ก่อนเปิด Dashboard; MQTT Broker ACL ยังคงเป็นขอบเขตบังคับสิทธิ์จริง</p>
+          <div class="button-row"><button id="connectBtn" class="button primary">บันทึกและเชื่อมต่อ</button><button id="disconnectBtn" class="button secondary">ตัดการเชื่อมต่อ</button><button id="clearCredentials" class="button danger-button">ล้าง credential</button></div><p id="mqttFeedback" class="muted" role="status"></p>
+          <details class="system-advanced"><summary>รายละเอียด Broker</summary><div class="config-detail"><span>EMQX WSS / Path</span><b>8084 · /mqtt</b><span>เชื่อมต่อตั้งแต่</span><b id="connectedSince">ยังไม่มีข้อมูล</b><span>จำนวน reconnect</span><b id="reconnectCount">0</b><span>ข้อผิดพลาดล่าสุด</span><b id="lastError">ยังไม่มีข้อมูล</b><span>รายละเอียด</span><b id="mqttReason">ยังไม่ได้เชื่อมต่อ</b></div></details>
+        </div></details>
+        <details class="system-step"><summary><span class="step-number">2</span><span class="step-title"><b>การเชื่อมต่ออัตโนมัติ</b><small>ให้ระบบเชื่อมต่อ MQTT เมื่อเปิดใช้งาน</small></span><span class="step-arrow" aria-hidden="true">⌄</span></summary><div class="system-step-body auto-connect-row"><div><b>เชื่อมต่ออัตโนมัติในเบราว์เซอร์นี้</b><p>ปิดไว้: เก็บรหัสผ่านใน session ของเบราว์เซอร์นี้ · เปิดไว้: จำรหัสผ่านในเครื่องนี้สำหรับครั้งถัดไป</p></div><label class="switch-setting"><input id="rememberMqtt" type="checkbox"><span class="switch-track"></span><span class="visually-hidden">จำรหัสผ่านในเครื่องนี้และเชื่อมต่ออัตโนมัติ</span></label></div></details>
+        <details class="system-step owner-only" open><summary><span class="step-number">3</span><span class="step-title"><b>เกณฑ์แจ้งเตือนเซนเซอร์</b><small>กำหนดค่าอุณหภูมิและความชื้นสูงสุด</small></span><span class="step-arrow" aria-hidden="true">⌄</span></summary><div class="system-step-body">
+          <p class="sensor-alert-settings-note">ค่าเริ่มต้นตัวอย่าง 35 °C และ 80% RH · ปรับให้เหมาะกับพืชและการใช้งาน การเตือนใช้เฉพาะข้อมูล DHT11 ล่าสุดภายใน 90 วินาที และเก็บค่าไว้ในเบราว์เซอร์นี้</p>
+          <form id="sensorAlertForm" class="sensor-alert-settings-form" novalidate>
+            <label>เตือนเมื่ออุณหภูมิสูงกว่า<span class="sensor-threshold-input"><input id="sensorTempThreshold" name="temperature" type="number" min="0" max="60" step="0.5" value="35" inputmode="decimal" required><b>°C</b></span></label>
+            <label>เตือนเมื่อความชื้นสูงกว่า<span class="sensor-threshold-input"><input id="sensorHumidityThreshold" name="humidity" type="number" min="0" max="100" step="1" value="80" inputmode="numeric" required><b>% RH</b></span></label>
+            <div class="sensor-alert-actions"><button class="button primary" type="submit">บันทึกเกณฑ์แจ้งเตือน</button><button class="button secondary" type="button" id="resetSensorAlertThresholds">คืนค่าเริ่มต้น</button></div>
+            <p id="sensorAlertFeedback" class="sensor-alert-feedback" role="status" aria-live="polite">กำลังใช้ค่าเริ่มต้นตัวอย่าง</p>
+          </form>
+        </div></details>
+        <details class="system-step"><summary><span class="step-number">3</span><span class="step-title"><b>ตรวจสอบระบบ</b><small>ตรวจสอบสถานะการให้บริการและไฟล์สำคัญของระบบ</small></span><span class="step-arrow" aria-hidden="true">⌄</span></summary><div class="system-step-body">
+          <button class="button secondary system-check-inline owner-only-control" type="button" id="systemCheck">ตรวจอีกครั้ง</button>
+          <div class="system-check-row"><span class="system-check-icon">◎</span><span>MQTT</span><b id="systemEsp">ยังไม่มีข้อมูล</b><small id="connectionHeartbeat">ยังไม่มีข้อมูล</small></div>
+          <div class="system-check-row"><span class="system-check-icon">▣</span><span>ESP8266 Controller</span><b id="connectionRssi">ยังไม่มีข้อมูล</b><small id="connectionFirmware">ยังไม่มีข้อมูล</small></div>
+          <div class="system-check-row"><span class="system-check-icon">◷</span><span>Heartbeat age</span><b id="heartbeatAge">ยังไม่มีข้อมูล</b><small id="connectionDeviceIp">IP ยังไม่มีข้อมูล</small></div>
+          <div class="system-check-row"><span class="system-check-icon">!</span><span>Emergency Stop</span><b id="systemEmergency">ยังไม่มีข้อมูล</b><small id="systemEmergencySource">รอสถานะจาก ESP8266</small></div>
+          <div class="system-check-row"><span class="system-check-icon">⚠</span><span>Firmware error</span><b id="systemFirmwareError">ยังไม่มีข้อมูล</b><small id="systemFirmwareErrorDetail">ยังไม่มีข้อมูล</small></div>
+          <p id="systemCheckResult" class="muted owner-only-control" role="status" aria-live="polite"></p>
+          <div class="system-version-grid"><div><span>Dashboard</span><b id="dashboardVersion">v3.0.0</b></div><div><span>Firmware baseline</span><b id="firmwareVersion">ยังไม่มีข้อมูล</b></div><div><span>Shell cache</span><b>lungna-shell-v35</b></div></div>
+          <div class="button-row"><button class="button secondary" id="reloadDashboard">โหลด Dashboard ใหม่</button></div>
+        </div></details>
+      </div>
+      <section class="settings-shortcuts" aria-label="หน้ารองและข้อมูลบัญชี"><button type="button" class="card settings-shortcut" data-route="devices"><span class="settings-shortcut-icon">▣</span><span><b>Device Diagnostics</b><small>ข้อมูล ESP8266, DHT11 และ RTC ที่ได้รับจากอุปกรณ์</small></span><i aria-hidden="true">→</i></button><button type="button" class="card settings-shortcut" data-route="profile"><span class="settings-shortcut-icon">◉</span><span><b>โปรไฟล์และข้อมูลระบบ</b><small>สถานะการเชื่อมต่อและข้อมูลความเป็นส่วนตัว</small></span><i aria-hidden="true">→</i></button></section>
+      <div class="system-landscape"><img src="./assets/illustrations/farm-landscape.webp" alt="ภาพประกอบไร่และโรงเรือน"></div>
+    </section>
+
+    <section class="page page-weather" id="page-weather" data-page="weather">
+      <div class="page-heading"><div><p class="eyebrow">WEATHER OUTLOOK</p><h1>อากาศ</h1><p class="muted">สภาพอากาศวันนี้ เพื่อการวางแผนดูแลสวน</p></div><div class="weather-heading-actions"><span class="reference-badge">พยากรณ์ภูมิภาค</span><button class="icon-btn weather-refresh" id="weatherRefresh" aria-label="โหลดพยากรณ์ใหม่">↻</button></div></div>
+      <section id="weatherAlert" class="weather-alert-card" data-level="pending" role="status" aria-live="polite">
+        <span class="weather-alert-mark" aria-hidden="true">⚠</span>
+        <div><p class="eyebrow">FORECAST NOTICE · REGIONAL</p><h2 id="weatherAlertTitle">กำลังตรวจแนวโน้มฝน</h2><p id="weatherAlertText">กำลังโหลดพยากรณ์รายชั่วโมงจากพื้นที่อ้างอิงโดยประมาณ</p><small id="weatherAlertSource">Open-Meteo · การประเมินจากแบบจำลอง ไม่ใช่ประกาศเตือนภัยทางการ</small></div>
+      </section>
+      <article class="card weather-hourly-panel" aria-labelledby="weatherHourlyTitle">
+        <div class="weather-hourly-heading">
+          <div class="weather-hourly-title"><p class="eyebrow">HOURLY FORECAST</p><h2 id="weatherHourlyTitle">สภาพอากาศ</h2><span>อุณหภูมิ (°C)</span></div>
+          <div class="weather-metric-tabs" role="group" aria-label="เลือกข้อมูลในพยากรณ์รายชั่วโมง">
+            <button type="button" data-weather-metric="cloud_cover" aria-label="ดูปริมาณเมฆ" title="เมฆ" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 18h9.3a4.2 4.2 0 0 0 .4-8.4A5.7 5.7 0 0 0 6.4 11 3.6 3.6 0 0 0 7.5 18Z"/></svg></button>
+            <button type="button" data-weather-metric="precipitation_probability" aria-label="ดูโอกาสฝน" title="ฝน" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8S5.5 10 5.5 14.7a6.5 6.5 0 0 0 13 0C18.5 10 12 2.8 12 2.8Z"/></svg></button>
+            <button type="button" data-weather-metric="wind_speed_10m" aria-label="ดูความเร็วลม" title="ลม" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h12a2.5 2.5 0 1 0-2.4-3.2M2 12h17a2.5 2.5 0 1 1-2.4 3.2M5 16h7a2.2 2.2 0 1 1-2.1 2.8"/></svg></button>
+          </div>
+        </div>
+        <div class="weather-hourly-scroll" tabindex="0" aria-label="ปัดหรือเลื่อนเพื่อดูพยากรณ์รายชั่วโมงใน 24 ชั่วโมง">
+          <div id="hourlyForecast" class="weather-hourly-list" aria-live="polite"><p class="weather-hourly-empty">กำลังโหลดพยากรณ์รายชั่วโมง…</p></div>
+        </div>
+        <div class="weather-hourly-footer"><span id="forecastUpdated">พื้นที่โดยประมาณ · กำลังรอข้อมูล</span><span>คาดการณ์ 24 ชม. · ปัดเลื่อน →</span></div>
+      </article>
+      <div class="weather-support-grid">
+        <details class="card weather-now-card" aria-labelledby="weatherNowTitle">
+          <summary class="weather-now-summary"><span id="weatherCurrentIcon" class="weather-current-icon" aria-hidden="true">☼</span><span class="weather-now-copy"><span class="eyebrow">CURRENT CONDITIONS</span><strong id="weatherNowTitle">สภาพอากาศขณะนี้</strong><span class="weather-now-reading"><b id="forecastSummary">ยังไม่ได้โหลดพยากรณ์</b><small id="forecastTemp">ยังไม่มีข้อมูล</small></span></span><i class="weather-now-chevron" aria-hidden="true">⌄</i></summary>
+          <div class="weather-current-grid"><span><i aria-hidden="true">◉</i><b>ความชื้นสัมพัทธ์</b><strong id="weatherHumidity">—</strong></span><span><i aria-hidden="true">≋</i><b>ลมขณะนี้</b><strong id="weatherWind">—</strong></span><span><i aria-hidden="true">🌧️</i><b>โอกาสฝน 6 ชม.</b><strong id="weatherRain">—</strong></span></div>
+        </details>
+        <details class="card weather-daily-more"><summary><span><b>พยากรณ์รายวัน</b><small>ดูภาพรวม 3 วันข้างหน้า</small></span><i aria-hidden="true">⌄</i></summary><div id="forecastDays" class="forecast-days"><span class="muted">ยังไม่มีข้อมูล</span></div></details>
+      </div>
+      <p id="weatherError" class="error-text" role="status"></p>
+    </section>
+
+    <section class="page" id="page-records" data-page="records">
+      <div class="page-heading"><div><p class="eyebrow" id="recordsEyebrow">ALERTS &amp; EVENTS</p><h1 id="recordsTitle">แจ้งเตือนและเหตุการณ์</h1><p class="muted" id="recordsSubtitle">เหตุการณ์จากอุปกรณ์และการตั้งค่าในเบราว์เซอร์นี้</p></div><span class="reference-badge">ข้อมูลในอุปกรณ์นี้เท่านั้น</span></div>
+      <div class="records-tabs" role="tablist" aria-label="ประเภทบันทึก"><button id="recordsEventsTab" class="records-tab active" type="button" role="tab" aria-controls="recordsEventsPanel" aria-selected="true" data-records-view="events">เหตุการณ์</button><button id="recordsFinanceTab" class="records-tab" type="button" role="tab" aria-controls="recordsFinancePanel" aria-selected="false" data-records-view="finance">รายรับ–รายจ่าย</button></div>
+      <section id="recordsEventsPanel" class="records-panel records-event-layout" role="tabpanel" aria-labelledby="recordsEventsTab">
+        <section class="card event-timeline-card"><div class="section-title"><div><h2>เหตุการณ์ล่าสุด</h2><small id="eventDateLabel">บันทึกใน session นี้</small></div></div><div id="eventFilters" class="filter-pills" role="group" aria-label="กรองเหตุการณ์"><button class="active" data-filter="all">ทั้งหมด</button><button data-filter="unread">ยังไม่อ่าน</button><button data-filter="relay">Relay</button><button data-filter="temperature">อุณหภูมิ</button><button data-filter="humidity">ความชื้น</button><button data-filter="esp">ESP</button><button data-filter="mqtt">MQTT</button></div><div id="eventList" class="event-list"><p class="muted">ยังไม่มีเหตุการณ์ใน session นี้</p></div></section>
+      </section>
+      <section id="recordsFinancePanel" class="records-panel" role="tabpanel" aria-labelledby="recordsFinanceTab" hidden>
+        <details id="monthlyFinanceSummary" class="card finance-summary-card" open><summary class="finance-summary-toggle"><span><b>สรุปการเงิน (เดือนนี้)</b><small>เลือกเพื่อดูหรือยุบรายละเอียด</small></span><i aria-hidden="true">⌄</i></summary><div class="month-finance-list"><div><span class="finance-symbol income-symbol">↑</span><b>รายรับ</b><strong id="monthIncome">฿0.00</strong></div><div><span class="finance-symbol expense-symbol">↓</span><b>รายจ่าย</b><strong id="monthExpense">฿0.00</strong></div><div><span class="finance-symbol net-symbol">Σ</span><b>สุทธิ</b><strong id="monthNet">฿0.00</strong></div></div><button class="button primary export-summary" id="exportFinance">ส่งออก CSV</button><div class="finance-summary-note"><span class="leaf-mark" aria-hidden="true">❧</span><p>รายรับ–รายจ่ายช่วยให้เห็นภาพต้นทุนและผลตอบแทนของสวนได้ชัดเจน</p></div><small class="local-only-note">▣ เก็บในเบราว์เซอร์นี้เท่านั้น</small></details>
+        <section class="finance-workspace" id="financeDisclosure" aria-labelledby="financeTitle"><div class="section-title"><div><p class="eyebrow">LOCAL LEDGER</p><h2 id="financeTitle">สมุดบัญชีสวน</h2></div><button class="button secondary" data-export-finance>ส่งออก CSV</button></div>
+          <div class="finance-totals"><article class="card"><span>รายรับทั้งหมด</span><strong id="incomeTotal">฿0.00</strong></article><article class="card"><span>รายจ่ายทั้งหมด</span><strong id="expenseTotal">฿0.00</strong></article><article class="card"><span>สุทธิ</span><strong id="netTotal">฿0.00</strong></article><article class="card"><span>ค้างรับ</span><strong id="receivablesTotal">฿0.00</strong></article></div>
+          <details class="finance-entry-card"><summary>＋ เพิ่มรายการ</summary><form id="financeForm" class="card form-card"><label>ประเภท<select name="type"><option value="income">รายรับ</option><option value="expense">รายจ่าย</option></select></label><label>รายละเอียด<input name="description" required maxlength="100" placeholder="เช่น ขายผลผลิต / ค่าปุ๋ย"></label><label>มูลค่ารายการ (บาท)<input name="amount" type="number" min="0.01" step="0.01" required></label><label>ผลผลิต/พืช (ถ้ามี)<input name="product" maxlength="80"></label><label>ปริมาณผลผลิต (ถ้ามี)<input name="quantity" type="number" min="0" step="0.01"></label><label>หน่วย<input name="unit" maxlength="20"></label><label>ผู้รับซื้อ/ลูกหนี้<input name="buyer" maxlength="100"></label><label>รับเงินแล้ว (บาท)<input name="paid" type="number" min="0" step="0.01" value="0"></label><label>วันที่<input name="date" type="date" required></label><button class="button primary">บันทึกรายการ</button></form></details>
+          <div class="section-title"><h2>รายการล่าสุด</h2></div><div id="financeList" class="finance-list"></div><div class="finance-tools"><p class="muted">ข้อมูลเก็บใน localStorage ของเบราว์เซอร์นี้เท่านั้น</p><button class="button danger-button" id="clearLocal">ล้างข้อมูลการเงิน</button></div>
+        </section>
+      </section>
+    </section>
+    <section class="page page-profile" id="page-profile" data-page="profile">
+      <div class="page-heading route-heading"><span class="route-icon profile-route-icon" aria-hidden="true">◉</span><div><p class="eyebrow">FARM PROFILE</p><h1>โปรไฟล์สวน</h1><p class="muted">สถานะอุปกรณ์และการตั้งค่าที่ใช้ในเบราว์เซอร์นี้</p></div></div>
+      <section class="profile-status-grid" aria-label="สถานะระบบ"><article class="card"><p class="eyebrow">MQTT BROKER</p><strong id="profileMqtt">ออฟไลน์</strong><small id="profileConnectionReason">รอการเชื่อมต่อ</small></article><article class="card"><p class="eyebrow">ESP8266</p><strong id="profileEsp">ยังไม่มีข้อมูล</strong><small id="profileHeartbeat">รอ heartbeat</small></article><article class="card"><p class="eyebrow">FIRMWARE</p><strong id="profileFirmware">ยังไม่มีข้อมูล</strong><small>เวอร์ชันจาก heartbeat ของอุปกรณ์</small></article></section>
+      <section class="profile-tool-grid" aria-label="เครื่องมือและรายละเอียด"><button type="button" class="card profile-tool" data-route="devices"><span aria-hidden="true">▣</span><b>อุปกรณ์และเซนเซอร์</b><small>ESP8266 · DHT11 · RTC</small><i aria-hidden="true">→</i></button><button type="button" class="card profile-tool" data-route="system"><span aria-hidden="true">⚙</span><b>การเชื่อมต่อและตั้งค่า</b><small>MQTT · เกณฑ์แจ้งเตือน · diagnostics</small><i aria-hidden="true">→</i></button><button type="button" class="card profile-tool" data-route="water"><span aria-hidden="true">◷</span><b>ระบบน้ำและตารางเวลา</b><small>ควบคุมเมื่อ ESP online เท่านั้น</small><i aria-hidden="true">→</i></button><button type="button" class="card profile-tool" data-route="weather"><span aria-hidden="true">☼</span><b>พยากรณ์อากาศ</b><small>ข้อมูลภูมิภาคจาก Open-Meteo</small><i aria-hidden="true">→</i></button></section>
+      <section class="card profile-storage-note"><h2>ข้อมูลและความเป็นส่วนตัว</h2><p>Dashboard เปิดหลังยืนยัน Firebase Authentication และ membership เท่านั้น · สิทธิ์ใน UI เป็นการควบคุมประสบการณ์ผู้ใช้ ส่วน EMQX ACL เป็นขอบเขตบังคับสิทธิ์จริง</p><p>GitHub Pages ยังเปิด source/static assets สาธารณะ และข้อจำกัดฝั่ง browser ไม่ใช่ broker authorization · Dashboard ไม่ใช่ OTA updater และไม่อัปโหลด firmware</p></section>
+    </section>
+  </main>
+  <footer class="site-footer"><span>สวนลุงนะ • Smart Farm</span><span>Firmware <b id="footerFirmware">ยังไม่มีข้อมูล</b> · Dashboard v3.0.0</span></footer>
+  <nav class="bottom-nav" aria-label="เมนูหลัก"><button data-nav="home" class="active" aria-label="ภาพรวม"><span class="nav-icon" aria-hidden="true">⌂</span><small>ภาพรวม</small></button><button data-nav="sensors" aria-label="เซ็นเซอร์"><span class="nav-icon" aria-hidden="true">⌁</span><small>เซ็นเซอร์</small></button><button data-nav="water" aria-label="ควบคุมอุปกรณ์"><span class="nav-icon" aria-hidden="true">◉</span><small>ควบคุม</small></button><button data-nav="alerts" aria-label="แจ้งเตือน"><span class="nav-icon" aria-hidden="true">!</span><span class="nav-badge" data-alert-badge hidden>0</span><small>แจ้งเตือน</small></button><button data-nav="reports" aria-label="รายงานและการเงิน"><span class="nav-icon" aria-hidden="true">▤</span><small>รายงาน</small></button><button data-nav="settings" aria-label="ตั้งค่า"><span class="nav-icon" aria-hidden="true">⚙</span><small>ตั้งค่า</small></button></nav>
+</div>
+  <dialog id="commandConfirmDialog" class="command-confirm-dialog" aria-labelledby="commandConfirmTitle"><form method="dialog"><span class="dialog-icon" aria-hidden="true">!</span><h2 id="commandConfirmTitle">ยืนยันคำสั่ง</h2><p id="commandConfirmText">ตรวจสอบอุปกรณ์และคำสั่งก่อนดำเนินการ</p><p class="dialog-safety-note">คำสั่งจะสำเร็จเมื่อ ESP8266 ส่งสถานะกลับมายืนยันเท่านั้น</p><div class="button-row"><button type="button" class="button secondary" id="cancelRelayCommand">ยกเลิก</button><button type="button" class="button primary" id="confirmRelayCommand">ยืนยันคำสั่ง</button></div></form></dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body></html>
