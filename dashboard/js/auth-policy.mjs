@@ -27,7 +27,8 @@ export function mayAccessPage(role, requestedPage) {
   if (!ROLES.includes(role)) return false;
   const page = String(requestedPage || '').replace(/^#/, '');
   if (!SUPPORTED_PAGES.has(page)) return false;
-  if (['system', 'settings', 'connection-page'].includes(page) && !canManageMqttConnection(role)) return false;
+  if (['system', 'connection-page'].includes(page) && !canManageMqttConnection(role)) return false;
+  if (page === 'settings' && !canManageSettings(role)) return false;
   if (['finance', 'reports'].includes(page) && !canViewFinance(role)) return false;
   if (page === 'water' && role === 'viewer') return true; // read-only view; commands are separately guarded.
   return true;
