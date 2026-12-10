@@ -1,34 +1,42 @@
 # Firebase Authentication and membership
 
-Dashboard เข้าสู่ระบบด้วย Firebase Email/Password และเปิดหน้าแอปหลังตรวจ `/members/{uid}` ว่า `active: true` และ `role` เป็น `owner`, `operator` หรือ `viewer` เท่านั้น หากอ่านไม่ได้, ไม่มีสมาชิก, membership ถูกปิด/เปลี่ยนระหว่าง session หรือ Firebase เริ่มต้นไม่ได้ ระบบจะไม่เปิดแอปและตัด MQTT client เมื่อมีอยู่
+Dashboard ใช้ Firebase Authentication แบบ Email/Password และอนุญาตให้เข้าแอปเมื่อ `/members/{uid}` มี `active: true` และ role ที่รองรับเท่านั้น: `admin`, `owner` (legacy), `operator` หรือ `viewer`. หากอ่าน membership ไม่ได้, record หายหรือถูกปิด, role ไม่ถูกต้อง หรือสิทธิ์ถูกเพิกถอนระหว่าง session ระบบปิดหน้าแอปและตัด MQTT client ที่เชื่อมต่ออยู่
 
-## เตรียมบัญชี
+ใช้ Firebase project `lungna-smart-farm-2026-auth` เท่านั้นสำหรับ dashboard นี้. Firebase Hosting URL คือ <https://lungna-smart-farm-2026-auth.web.app/>. โปรเจกต์เดิม `lungna-smart-farm` ไม่ได้ใช้กับการตั้งค่านี้
 
-1. ใน Firebase Console → **Authentication → Users** เพิ่มบัญชี Email/Password เฉพาะสมาชิกที่เชิญเท่านั้น; ไม่มี public sign-up
-2. คัดลอก UID แล้วสร้าง `members/{UID}` ใน Realtime Database เช่น:
+## เตรียม Authentication และบัญชี admin
+
+1. ใน Firebase Console ของโปรเจกต์ `lungna-smart-farm-2026-auth` เปิด Email/Password ใน **Authentication → Sign-in method**. อย่าเปิด public sign-up; dashboard ไม่มีแบบฟอร์มสมัครสมาชิก
+2. ใช้บัญชีเพียงบัญชีเดียวที่มีอยู่แล้วใน **Authentication → Users** เป็น admin. ห้ามสร้างบัญชี admin ใหม่. คัดลอก UID ของบัญชีเดิม
+3. ใน Realtime Database สร้าง `/members/{UID}` ของบัญชีเดิมเป็น:
 
    ```json
-   { "active": true, "role": "owner" }
+   { "active": true, "role": "admin" }
    ```
 
-3. ใช้ `operator` สำหรับผู้ปฏิบัติงาน หรือ `viewer` สำหรับผู้ชม. Client อ่านได้เฉพาะ membership ของ UID ตัวเองและเขียน membership ไม่ได้; ใช้ Firebase Console หรือ trusted Admin SDK สำหรับเพิ่ม/เปลี่ยนสิทธิ์
-4. ตรวจ `database.rules.json` ก่อน deploy rules. การแก้ source ในโปรเจกต์นี้ยังไม่ได้ deploy hosting หรือ RTDB rules ไป Firebase
+4. สำหรับผู้ปฏิบัติงานให้ใช้ `operator`; สำหรับผู้ชมแบบอ่านอย่างเดียวให้ใช้ `viewer`. Script สำหรับสมาชิกทั่วไปรับเฉพาะสอง role นี้และใช้ UID ของบัญชีที่มีอยู่แล้ว
+5. บัญชีเดิมที่ยังมี role `owner` รองรับเพื่อความเข้ากันได้ย้อนหลังและคงสิทธิ์ระดับ admin. ห้ามกำหนด `owner` ให้บัญชีใหม่หรือสมาชิกอื่น
 
-บัญชีแรกต้องถูกสร้างผ่าน Firebase Console/เครื่องมือ provisioning ที่เชื่อถือได้ตาม [firebase-admin-provisioning.md](firebase-admin-provisioning.md); ห้ามฝัง Admin SDK service account ในหน้าเว็บ. Auth ใช้ `browserSessionPersistence` จึงไม่คงการล็อกอินข้าม browser session
+Client อ่าน membership ได้เฉพาะ UID ของผู้ใช้ที่ลงชื่อเข้าใช้ และเขียน membership ไม่ได้. เปลี่ยนสิทธิ์ผ่าน Firebase Console หรือ trusted Admin SDK เท่านั้น. RTDB rules ใน `database.rules.json` ปิด root read/write และไม่ควรเปิดสิทธิ์ client เพิ่ม
 
-## Role matrix (UI guard)
+การยืนยันตัวตนใช้ `browserSessionPersistence`; session จะไม่คงอยู่ข้าม browser session. ห้ามใส่ Firebase Admin SDK service-account credentials ในหน้าเว็บ. การแก้ source ต้อง deploy Hosting ใหม่โดยผู้ดูแลหลังตรวจสอบ branch; การเปลี่ยนแปลง source ในงานนี้ยังไม่ได้ deploy
+
+## Role matrix สำหรับ UI
 
 | Role | Telemetry | Relay/mode/schedule | MQTT connection | Settings | Finance |
-|---|---:|---:|---:|---:|---:|
-| `owner` | Yes | Yes, with heartbeat/safety/confirmation/ACK | Yes | Yes | Yes |
-| `operator` | Yes | Yes, with heartbeat/safety/confirmation/ACK | Yes | Limited to connection access | No |
+| --- | --- | --- | --- | --- | --- |
+| `admin` | Yes | Yes, with heartbeat/safety/confirmation/ACK | Yes | Yes | Yes |
+| `owner` (legacy) | Yes | Yes, with heartbeat/safety/confirmation/ACK | Yes | Yes | Yes |
+| `operator` | Yes | Yes, with heartbeat/safety/confirmation/ACK | Yes | Connection access only | No |
 | `viewer` | Yes | Read-only | No | No | No |
 
-## ขอบเขตความปลอดภัย
+## MQTT และขอบเขตความปลอดภัย
 
-Role checks ใน JavaScript ป้องกันการใช้งานผิดพลาดใน UI แต่ไม่ใช่ security boundary; ผู้ใช้ที่ควบคุม browser สามารถแก้ client code ได้. Firebase Auth คุมการเปิด Dashboard และสมาชิก แต่ MQTT Broker ACL เป็นขอบเขตจริงสำหรับ publish/subscribe. ห้ามใช้ browser credential ที่มีสิทธิ์ publish กว้างหรือ `#`; แยก EMQX user/ACL ตามการใช้งาน และห้ามใส่ MQTT password, OTA password หรือ token ใน source, URL หรือ log. Static hosting ยังคงเผยแพร่ไฟล์ source/client bundle ต่อสาธารณะ
+Role checks ใน JavaScript เป็น UI guard เท่านั้น ไม่ใช่ security boundary เพราะผู้ใช้ควบคุม browser และ client code ได้. MQTT Broker ACL เป็นขอบเขตจริงสำหรับ publish/subscribe. ห้ามใช้ browser MQTT credentials ที่มีสิทธิ์กว้างหรือ subscribe `#`; แยก EMQX users และ ACL ตามการใช้งาน. ห้ามใส่ MQTT/OTA passwords หรือ tokens ใน source, URL หรือ logs. Static hosting ยังคงเผยแพร่ source และ client bundles ต่อสาธารณะ
 
-## ตรวจสอบในเครื่อง
+## ตรวจสอบก่อนและหลัง deploy
+
+รันจาก root ของ repository:
 
 ```sh
 python3 -m json.tool database.rules.json >/dev/null
@@ -36,4 +44,4 @@ node --test tests/auth-policy.test.cjs
 ./scripts/pre-deploy-check.sh
 ```
 
-การทดสอบเหล่านี้ไม่ยืนยันบัญชี Firebase จริง, allowed domains, RTDB deployment หรือ membership ของผู้ใช้. ต้องทดสอบ sign-in ด้วยบัญชีที่อนุมัติและทดสอบบัญชีที่ไม่มี/ปิด membership หลัง deploy โดยไม่เปิด public sign-up
+การทดสอบในเครื่องไม่ยืนยันบัญชีจริง, allowed domains, RTDB rules ที่ deploy แล้ว หรือ membership. หลัง deploy Hosting ให้ทดสอบ sign-in ด้วยบัญชี admin ที่อนุมัติ และทดสอบบัญชีที่ไม่มี membership กับบัญชีที่ membership ถูกปิดหรือเพิกถอน โดยไม่เปิด public sign-up
