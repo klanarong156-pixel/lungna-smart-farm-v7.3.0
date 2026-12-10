@@ -1,4 +1,4 @@
-export const ROLES = Object.freeze(['owner', 'operator', 'viewer']);
+export const ROLES = Object.freeze(['admin', 'owner', 'operator', 'viewer']);
 const SUPPORTED_PAGES = new Set(['home', 'sensors', 'water', 'devices', 'system', 'weather', 'records', 'profile', 'settings', 'connection-page', 'finance', 'alerts', 'reports', 'events']);
 
 export function normalizeMembership(record) {
@@ -8,19 +8,19 @@ export function normalizeMembership(record) {
 }
 
 export function canOperate(role) {
-  return role === 'owner' || role === 'operator';
+  return role === 'admin' || role === 'owner' || role === 'operator';
 }
 
 export function canViewFinance(role) {
-  return role === 'owner';
+  return role === 'admin' || role === 'owner';
 }
 
 export function canManageSettings(role) {
-  return role === 'owner';
+  return role === 'admin' || role === 'owner';
 }
 
 export function canManageMqttConnection(role) {
-  return role === 'owner' || role === 'operator';
+  return role === 'admin' || role === 'owner' || role === 'operator';
 }
 
 export function mayAccessPage(role, requestedPage) {
@@ -34,5 +34,10 @@ export function mayAccessPage(role, requestedPage) {
 }
 
 export function roleLabel(role) {
-  return ({ owner: 'Owner · ผู้ดูแล', operator: 'Operator · ผู้ปฏิบัติงาน', viewer: 'Viewer · ผู้ชม' })[role] || 'ไม่มีสิทธิ์';
+  return ({
+    admin: 'Admin · ผู้ดูแลระบบ',
+    owner: 'Owner · ผู้ดูแล (บทบาทเดิม)',
+    operator: 'Operator · ผู้ปฏิบัติงาน',
+    viewer: 'Viewer · ผู้ชม'
+  })[role] || 'ไม่มีสิทธิ์';
 }
