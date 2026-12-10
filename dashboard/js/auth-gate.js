@@ -102,6 +102,11 @@ async function startFirebaseGate() {
 
     async function denyAccess(message) {
       failureMessage = message;
+      try {
+        window.FarmMqtt?.disconnect();
+      } catch (_) {
+        // Keep the auth gate closed even if the MQTT client fails to disconnect cleanly.
+      }
       stopWatchingMembership?.();
       stopWatchingMembership = null;
       document.body.dataset.authState = 'denied';
