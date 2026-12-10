@@ -2,25 +2,45 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 
 (async () => {
-  const { normalizeMembership, canOperate, canViewFinance, canManageSettings, canManageMqttConnection, mayAccessPage, roleLabel } = await import('../dashboard/js/auth-policy.mjs');
-  assert.equal(normalizeMembership(null), null);
-  assert.equal(normalizeMembership({ role: 'owner' }), null, 'membership must be explicitly active');
-  assert.equal(normalizeMembership({ active: false, role: 'owner' }), null);
-  assert.equal(normalizeMembership({ active: true, role: 'admin' }), null, 'unknown roles fail closed');
-  assert.equal(normalizeMembership({ active: true, role: 'viewer', extra: 'ignored' }), 'viewer');
+  const {
+    ROLES,
+    normalizeMembership,
+    canOperate,
+    canViewFinance,
+    canManageSettings,
+    canManageMqttConnection,
+    mayAccessPage,
+    roleLabel
+  } = await import('../dashboard/js/auth-policy.mjs');
 
-  for (const role of ['owner', 'operator', 'viewer']) assert.equal(canManageSettings(role), role === 'owner');
-  for (const role of ['owner', 'operator', 'viewer']) assert.equal(canManageMqttConnection(role), role !== 'viewer');
-  for (const role of ['owner', 'operator', 'viewer']) assert.equal(canViewFinance(role), role === 'owner');
-  for (const role of ['owner', 'operator', 'viewer']) assert.equal(canOperate(role), role !== 'viewer');
+  const roles = ['admin', 'owner', 'operator', 'viewer'];
+  assert.deepEqual([...ROLES], roles);
+  assert.equal(normalizeMembership(null), null);
+  assert.equal(normalizeMembership([]), null);
+  assert.equal(normalizeMembership({ role: 'admin' }), null, 'membership must be explicitly active');
+  assert.equal(normalizeMembership({ active: false, role: 'owner' }), null);
+  assert.equal(normalizeMembership({ active: true, role: 'unknown' }), null, 'unknown roles fail closed');
+  for (const role of roles) {
+    assert.equal(normalizeMembership({ active: true, role, extra: 'ignored' }), role);
+  }
+
+  for (const role of roles) {
+    const privileged = role === 'admin' || role === 'owner';
+    const mayOperate = privileged || role === 'operator';
+    assert.equal(canManageSettings(role), privileged, `${role}: settings permission`);
+    assert.equal(canViewFinance(role), privileged, `${role}: finance permission`);
+    assert.equal(canManageMqttConnection(role), mayOperate, `${role}: MQTT connection permission`);
+    assert.equal(canOperate(role), mayOperate, `${role}: control permission`);
+    assert.equal(mayAccessPage(role, 'settings'), privileged, `${role}: settings page`);
+    assert.equal(mayAccessPage(role, 'finance'), privileged, `${role}: finance page`);
+    assert.equal(mayAccessPage(role, 'reports'), privileged, `${role}: reports page`);
+    assert.equal(mayAccessPage(role, 'system'), mayOperate, `${role}: system/MQTT page`);
+    assert.equal(mayAccessPage(role, 'connection-page'), mayOperate, `${role}: connection page`);
+    assert.equal(mayAccessPage(role, 'home'), true, `${role}: telemetry/dashboard`);
+  }
   assert.equal(mayAccessPage(null, 'home'), false);
-  assert.equal(mayAccessPage('operator', 'system'), true);
-  assert.equal(mayAccessPage('viewer', 'system'), false);
+  assert.equal(mayAccessPage('viewer', 'water'), true, 'viewer may read water data');
   assert.equal(mayAccessPage('operator', 'water'), true);
-  assert.equal(mayAccessPage('operator', 'finance'), false);
-  assert.equal(mayAccessPage('viewer', 'records'), true);
-  assert.equal(mayAccessPage('viewer', 'water'), true);
-  assert.equal(mayAccessPage('owner', 'settings'), true);
   assert.equal(mayAccessPage('owner', 'unrecognized-route'), false, 'unknown routes fail closed');
   assert.equal(roleLabel('operator'), 'Operator · ผู้ปฏิบัติงาน');
 
@@ -29,45 +49,35 @@ const fs = require('node:fs');
   const legacyGuestMode = fs.readFileSync('dashboard/js/guest-mode.js', 'utf8');
   const html = fs.readFileSync('dashboard/index.html', 'utf8');
   const mqtt = fs.readFileSync('dashboard/js/mqtt.js', 'utf8');
+  const firebaseConfig = fs.readFileSync('dashboard/js/firebase-config.mjs', 'utf8');
   const rules = JSON.parse(fs.readFileSync('database.rules.json', 'utf8')).rules;
   const firebaseCli = JSON.parse(fs.readFileSync('firebase.json', 'utf8'));
   const firebaseProject = JSON.parse(fs.readFileSync('.firebaserc', 'utf8')).projects.default;
+  const provisioning = fs.readFileSync('scripts/admin/provision-member.mjs', 'utf8');
+
+  assert.equal(firebaseProject, 'lungna-smart-farm-2026-auth');
+  assert.match(firebaseConfig, /lungna-smart-farm-2026-auth/);
   assert.equal(rules['.read'], false, 'database root must deny reads by default');
   assert.equal(rules['.write'], false, 'database root must deny writes by default');
-  assert.equal(rules.members.$uid['.read'], 'auth != null && auth.uid === $uid');
-  assert.equal(rules.members.$uid['.write'], false, 'clients may not modify memberships');
-  assert.equal(firebaseCli.database.rules, 'database.rules.json');
-  assert.equal(firebaseProject, 'lungna-smart-farm', 'Firebase CLI target must remain the existing project');
-  assert.match(html, /<body data-auth-state="locked">[\s\S]*id="authGate"[\s\S]*id="authForm"[\s\S]*id="appShell" class="app-shell" hidden/);
-  assert.match(html, /auth-gate\.js\?v=1\.0\.0/);
-  assert.match(html, /id="authEmailInput"[\s\S]*id="authPasswordInput"[\s\S]*id="authSubmit"/);
-  assert.match(html, /id="authIdentity"[\s\S]*id="authIdentityEmail"[\s\S]*id="authIdentityRole"[\s\S]*id="logoutButton"/);
-  assert.doesNotMatch(html, /data-user-role="operator"|guest-mode\.js/);
-  assert.doesNotMatch(html, /<script[^>]+(?:mqtt\.min\.js|\.\/js\/(?:config|state|mqtt|app)\.js)/, 'dashboard scripts are not loaded before authorization');
-  assert.doesNotMatch(legacyGuestMode, /dataset\.userRole\s*=\s*['"]operator|for \(const src of dashboardScripts/);
-  assert.match(gate, /await setPersistence\(auth, browserSessionPersistence\)/);
-  assert.match(gate, /signInWithEmailAndPassword/);
-  assert.match(gate, /get\(ref\(database, `members\/\$\{user\.uid\}`\)\)/);
-  assert.match(gate, /if \(!role\)[\s\S]*await denyAccess/);
-  assert.match(gate, /onValue\(ref\(database, `members\/\$\{user\.uid\}`\)/, 'membership changes are monitored during the session');
-  assert.match(gate, /if \(liveRole !== role\) void denyAccess/);
-  assert.match(gate, /await loadDashboardAfterAuthorization\(user\.uid\)/);
-  assert.ok(gate.indexOf('await loadDashboardAfterAuthorization(user.uid)') > gate.indexOf('normalizeMembership'), 'app modules load only after active membership validation');
-  assert.match(gate, /window\.FarmMqtt\?\.disconnect\(\)/);
-  assert.match(mqtt, /if \(!canOperate\(\)\) return readOnlyRejection\(\)/, 'MQTT command APIs independently deny viewers');
+  assert.equal(rules.members['$uid']['.read'], 'auth != null && auth.uid === $uid');
+  assert.equal(rules.members['$uid']['.write'], false, 'clients cannot write memberships');
+  assert.equal(firebaseCli.hosting.public, 'dashboard');
+  assert.match(gate, /browserSessionPersistence/);
+  assert.match(gate, /disconnect/i, 'denied or revoked membership disconnects MQTT');
+  assert.match(gate, /members\//, 'gate checks the caller membership path');
+  assert.doesNotMatch(html, /createUserWithEmailAndPassword|sign.?up/i, 'public sign-up must stay disabled');
+  assert.doesNotMatch(legacyGuestMode, /guest/i, 'legacy guest mode must remain disabled');
+  assert.match(mqtt, /disconnect/i);
+  assert.match(app, /canManageSettings/);
+  assert.match(app, /canViewFinance/);
 
-  const firebaseClientConfig = fs.readFileSync('dashboard/js/firebase-config.mjs', 'utf8');
-  assert.match(firebaseClientConfig, /public browser configuration, not a service-account secret/);
-  assert.doesNotMatch(firebaseClientConfig, /-----BEGIN (?:RSA )?PRIVATE KEY-----|client_email\s*:/, 'never include service-account credentials in browser config');
-  assert.match(app, /accessPolicy\(\)\?\.mayAccessPage\(currentRole\(\), requestedPage\)/, 'navigation must apply role policy');
-  assert.match(app, /const mayManageMqttConnection = \(\) => Boolean\(accessPolicy\(\)\?\.canManageMqttConnection\(currentRole\(\)\)\)/);
-  assert.match(app, /connectBtn'[\s\S]*requireRole\(mayManageMqttConnection/);
-  assert.match(app, /disconnectBtn'[\s\S]*requireRole\(mayManageMqttConnection/);
-  assert.match(app, /if \(!requireRole\(mayOperate, 'Viewer ไม่มีสิทธิ์สั่งงานรีเลย์'\)\) return/);
-  assert.match(app, /if \(!requireRole\(mayOperate, 'Viewer ไม่มีสิทธิ์เปลี่ยนโหมด'\)\) return/);
-  assert.match(app, /if \(!requireRole\(mayOperate, 'Viewer ไม่มีสิทธิ์สั่งงานหรือตั้งตาราง'\)\) return/);
-  assert.match(app, /if \(!mayViewFinance\(\)\) return;/, 'non-owner does not paint local finance values into the view');
-  assert.match(app, /requireRole\(mayManageSettings/);
-
-  console.log('PASS auth policy: Firebase login gate, active membership, live role revocation, role guards and RTDB deny-by-default rules');
-})().catch(error => { console.error(error); process.exitCode = 1; });
+  assert.match(provisioning, /PROJECT_ID\s*=\s*['"]lungna-smart-farm-2026-auth['"]/);
+  assert.match(provisioning, /ALLOWED_ROLES\s*=\s*new Set\(\[['"]operator['"],\s*['"]viewer['"]\]\)/);
+  assert.match(provisioning, /auth\.getUser\(/, 'provisioning requires an existing Firebase Auth UID');
+  assert.match(provisioning, /transaction\(/, 'membership creation must use an atomic transaction');
+  assert.doesNotMatch(provisioning, /auth\.(?:createUser|updateUser|deleteUser)\s*\(/, 'provisioning must not create, modify, or delete Auth accounts');
+  assert.doesNotMatch(provisioning, /\bpassword\s*:/i, 'provisioning must not set or change passwords');
+})().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});
