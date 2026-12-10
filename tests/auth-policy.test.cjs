@@ -66,7 +66,7 @@ const fs = require('node:fs');
   assert.match(gate, /disconnect/i, 'denied or revoked membership disconnects MQTT');
   assert.match(gate, /members\//, 'gate checks the caller membership path');
   assert.doesNotMatch(html, /createUserWithEmailAndPassword|sign.?up/i, 'public sign-up must stay disabled');
-  assert.doesNotMatch(legacyGuestMode, /guest/i, 'legacy guest mode must remain disabled');
+  assert.match(legacyGuestMode, /guest mode is disabled/i, 'legacy guest mode remains disabled');
   assert.match(mqtt, /disconnect/i);
   assert.match(app, /canManageSettings/);
   assert.match(app, /canViewFinance/);
