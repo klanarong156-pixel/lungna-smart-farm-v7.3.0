@@ -208,6 +208,14 @@ WiFiManagerParameter pTelegramChat("telegram_chat_id", "Telegram chat ID",
 WiFiManagerParameter pName("device_name", "Device name", deviceName,
                            sizeof(deviceName));
 
+void generateSetupPortalPassword(char *out, size_t outSize) {
+  static const char alphabet[] = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  if (!out || outSize < 17) return;
+  for (size_t i = 0; i < 16; ++i)
+    out[i] = alphabet[ESP.random() & 0x1F];
+  out[16] = '\0';
+}
+
 void normalizeMqttUsername() {
   String value = String(mqttUser);
   value.trim();
@@ -1503,6 +1511,9 @@ void openMqttSetupPortal() {
   mqttPortalOpened = true;
   Serial.println(F("MQTT CONFIG: opening SmartFarm_Setup portal"));
   WiFiManager wm;
+  char portalPassword[17] = "";
+  generateSetupPortalPassword(portalPassword, sizeof(portalPassword));
+  Serial.printf("Temporary setup AP password (do not share): %s\n", portalPassword);
   wm.setConfigPortalTimeout(WIFI_PORTAL_TIMEOUT_SECONDS);
   pUser.setValue(mqttUser, sizeof(mqttUser));
   pPass.setValue(mqttPass, sizeof(mqttPass));
@@ -1516,7 +1527,7 @@ void openMqttSetupPortal() {
   wm.addParameter(&pTelegramToken);
   wm.addParameter(&pTelegramChat);
   wm.addParameter(&pName);
-  if (wm.startConfigPortal("SmartFarm_Setup")) {
+  if (wm.startConfigPortal("SmartFarm_Setup", portalPassword)) {
     strlcpy(mqttUser, pUser.getValue(), sizeof(mqttUser));
     strlcpy(mqttPass, pPass.getValue(), sizeof(mqttPass));
     strlcpy(otaPass, pOta.getValue(), sizeof(otaPass));
@@ -1912,21 +1923,29 @@ void connectMqtt() {
                                 MQTT_BASE "/status/online", 0, true, "false");
   int8_t state = mqtt.state();
   if (connected) {
-    mqttRetryDelayMs = MQTT_RECONNECT_MS;
-    mqttAuthFailures = 0;
-    mqtt.publish(MQTT_BASE "/status/online", "true", true);
     bool subscriptionsOk = true;
     for (uint8_t i = 0; i < MQTT_COMMAND_TOPIC_COUNT; ++i)
       subscriptionsOk = mqtt.subscribe(MQTT_COMMAND_TOPICS[i]) && subscriptionsOk;
+    if (!subscriptionsOk) {
+      mqttConnectFailures++;
+      mqttRetryDelayMs = mqttRetryDelayMs >= MQTT_RECONNECT_MAX_MS / 2
+          ? MQTT_RECONNECT_MAX_MS : mqttRetryDelayMs * 2;
+      Serial.println(F("MQTT ERROR: required command subscription request failed; not READY, disconnecting for retry"));
+      mqtt.disconnect();
+      tls.stop();
+      return;
+    }
+    mqttRetryDelayMs = MQTT_RECONNECT_MS;
+    mqttAuthFailures = 0;
+    mqtt.publish(MQTT_BASE "/status/online", "true", true);
     publishStatus();
     publishTelegramStatus();
     publishReminderStatus("online");
     publishAiAlertStatus("online");
     Serial.println(F("MQTT: Connected"));
     queueTelegram(F("เชื่อมต่อ MQTT สำเร็จ"));
-    Serial.printf("MQTT: Subscribe command topics=%s\n",
-                  subscriptionsOk ? "OK" : "FAIL");
-    Serial.println(F("MQTT: READY"));
+    Serial.println(F("MQTT: Subscribe command topic requests sent"));
+    Serial.println(F("MQTT: CONNECTED; subscribe requests sent (broker ACL grant is not confirmed)"));
   } else {
     mqttRetryDelayMs = mqttRetryDelayMs >= MQTT_RECONNECT_MAX_MS / 2
         ? MQTT_RECONNECT_MAX_MS : mqttRetryDelayMs * 2;
@@ -2302,6 +2321,9 @@ void setupWifi() {
   WiFi.persistent(true);
   pinMode(AP_SETUP_BUTTON, INPUT_PULLUP);
   WiFiManager wm;
+  char portalPassword[17] = "";
+  generateSetupPortalPassword(portalPassword, sizeof(portalPassword));
+  Serial.printf("Temporary setup AP password (do not share): %s\n", portalPassword);
   wm.setConfigPortalTimeout(WIFI_PORTAL_TIMEOUT_SECONDS);
   loadSecrets();
   pUser.setValue(mqttUser, sizeof(mqttUser));
@@ -2317,7 +2339,7 @@ void setupWifi() {
   wm.addParameter(&pTelegramChat);
   wm.addParameter(&pName);
   Serial.println(F("WiFiManager: connecting to saved AP (credentials persist in flash)..."));
-  if (!wm.autoConnect("SmartFarm_Setup")) {
+  if (!wm.autoConnect("SmartFarm_Setup", portalPassword)) {
     // autoConnect() may block until the portal timeout, but a timeout must
     // not turn into an unconditional reboot loop. Continue in STA mode and
     // let maintainWifi() retry in the normal loop.

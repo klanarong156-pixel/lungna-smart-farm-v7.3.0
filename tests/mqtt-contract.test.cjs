@@ -18,13 +18,21 @@ const config = {
   relays: [{ id: 'pump' }, { id: 'zone1' }]
 };
 config.scheduleSlotCount = 4;
-const store = { getItem: () => null, setItem() {}, removeItem() {} };
+const stored = new Map([['sf.mqtt.pass', 'saved-publisher-secret']]);
+const store = {
+  getItem: key => stored.get(key) || null,
+  setItem: (key, value) => stored.set(key, value),
+  removeItem: key => stored.delete(key)
+};
 const context = {
   console, Date, Math, JSON, Number, String, Object, Array, Set, Map, Error, Promise, URL,
   structuredClone, CustomEvent: CE, setTimeout, clearTimeout, setInterval, clearInterval,
   localStorage: store, sessionStorage: store,
   document: { body: { dataset: { userRole: 'operator', authState: 'authorized' } } },
-  window: { dispatchEvent() {}, addEventListener() {}, SmartFarmAccessPolicy: { canOperate: role => ['owner', 'operator'].includes(role) } },
+  window: { dispatchEvent() {}, addEventListener() {}, SmartFarmAccessPolicy: {
+    canOperate: role => ['owner', 'operator'].includes(role),
+    canManageMqttConnection: role => ['owner', 'operator'].includes(role)
+  } },
   SmartFarmConfig: config
 };
 context.window.SmartFarmConfig = config;
@@ -36,13 +44,16 @@ vm.runInContext(fs.readFileSync('dashboard/js/mqtt.js', 'utf8'), context);
 const state = context.window.FarmState;
 const manager = context.window.FarmMqtt;
 const published = [];
-manager.client = {
+const brokerClient = {
   connected: true,
   publish(topic, payload, options, callback) {
     published.push({ topic, payload, options });
     callback(null);
-  }
+  },
+  removeAllListeners() {},
+  end() {}
 };
+manager.client = brokerClient;
 
 (async () => {
   assert.equal(manager.normalizeBrokerUrl('farm-example.emqxsl.com'), 'wss://farm-example.emqxsl.com:8084/mqtt');
@@ -56,8 +67,13 @@ manager.client = {
   await assert.rejects(manager.commandRelay('pump', true), /โหมดผู้ชม/);
   await assert.rejects(manager.commandMode('AUTO'), /โหมดผู้ชม/);
   await assert.rejects(manager.commandSchedule('pump', {}), /โหมดผู้ชม/);
+  assert.equal(manager.credentials().pass, '', 'viewer must not receive a saved publisher credential');
+  assert.equal(stored.has('sf.mqtt.pass'), false, 'saved publisher credential is cleared for viewer sessions');
+  assert.equal(manager.connect('saved-publisher-secret', true), false, 'viewer cannot initiate a broker connection');
+  assert.equal(manager.client, null, 'viewer connection attempt disconnects any existing MQTT client');
   assert.equal(published.length, publishCountBeforeViewerAttempts, 'viewer role cannot publish any actuator command');
   context.document.body.dataset.userRole = 'operator';
+  manager.client = brokerClient;
 
   assert.equal(context.document.body.dataset.authState, 'authorized', 'commands run only in an authenticated session fixture');
   const modePromise = manager.commandMode('AUTO');

@@ -4,8 +4,10 @@
 // Credential setup (do NOT put MQTT/OTA passwords in this header):
 // 1. In EMQX, create an MQTT authentication user/password and grant it the
 //    publish/subscribe ACLs required by this device's SmartFarm topics.
-// 2. Power the ESP8266. On first setup / missing Wi-Fi config, it opens an AP
-//    named "SmartFarm_Setup" (Wi-FiManager default: open, no AP password).
+// 2. Power the ESP8266. On first setup / missing Wi-Fi config, it opens a
+//    WPA2-protected AP named "SmartFarm_Setup". A random, temporary 16-character
+//    password is printed to the local Serial Monitor at 115200 baud; keep logs
+//    containing that password private.
 // 3. Connect a phone/computer to that AP; accept the captive-portal prompt or
 //    browse to http://192.168.4.1. Keep mobile data/VPN off if it hijacks setup.
 // 4. Choose the farm router SSID and enter its Wi-Fi password. Fill in the
@@ -17,9 +19,9 @@
 //    PRESENT, then MQTT connected / heartbeat publish success. Never paste
 //    credentials into logs or share screenshots containing them.
 //
-// To edit later: ensure all relays are OFF, open Serial Monitor at 115200 baud,
-// send OPEN_AP with newline, reconnect to "SmartFarm_Setup", then edit/save.
-// The AP setup button can also request the portal; hold it per board wiring.
+// To edit later: ensure all relays are OFF, hold the D3-to-GND setup button for
+// two seconds after boot, or send OPEN_AP in Serial Monitor; use the temporary
+// AP password printed locally before reconnecting to "SmartFarm_Setup".
 // Credentials are stored on the device, not compiled from this header. Keep
 // passwords private; never commit them. Erasing device config requires setup
 // again. OTA password protects OTA access; use a unique strong password.

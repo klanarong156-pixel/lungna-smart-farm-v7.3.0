@@ -169,6 +169,7 @@ async function startFirebaseGate() {
       logoutButton.disabled = true;
       try {
         window.FarmMqtt?.disconnect();
+        window.FarmMqtt?.clearCredentials();
         await signOut(auth);
         window.location.reload();
       } catch (_) {
@@ -183,12 +184,19 @@ async function startFirebaseGate() {
         currentUid = null;
         stopWatchingMembership?.();
         stopWatchingMembership = null;
-        if (window.FarmMqtt) window.FarmMqtt.disconnect();
+        if (window.FarmMqtt) {
+          window.FarmMqtt.disconnect();
+          window.FarmMqtt.clearCredentials();
+        }
         showLockedGate(failureMessage || 'เข้าสู่ระบบด้วยบัญชีที่ได้รับอนุญาต', failureMessage ? 'error' : 'info');
         setBusy(false);
         return;
       }
       if (currentUid === user.uid && document.body.dataset.authState === 'authorized') return;
+      if (currentUid && currentUid !== user.uid && window.FarmMqtt) {
+        window.FarmMqtt.disconnect();
+        window.FarmMqtt.clearCredentials();
+      }
       void authorizeMember(user);
     });
   } catch (error) {

@@ -4,6 +4,7 @@
   const cfg = SmartFarmConfig.mqtt;
   const topics = cfg.topics;
   const canOperate = () => Boolean(window.SmartFarmAccessPolicy?.canOperate(document.body?.dataset?.userRole || ''));
+  const canManageConnection = () => Boolean(window.SmartFarmAccessPolicy?.canManageMqttConnection(document.body?.dataset?.userRole || ''));
   const readOnlyRejection = () => Promise.reject(Error('โหมดผู้ชมเป็นแบบอ่านอย่างเดียว ไม่สามารถส่งคำสั่ง MQTT ได้'));
   const manager = {
     client: null,
@@ -18,8 +19,24 @@
     reconnectAttempt: 0,
     credentialKeys: ['sf.mqtt.user', 'sf.mqtt.pass', 'sf.mqtt.url'],
 
+    clearCredentials() {
+      try {
+        for (const store of [localStorage, sessionStorage]) {
+          for (const key of this.credentialKeys) store.removeItem(key);
+        }
+        return true;
+      } catch (error) {
+        FarmState.addError('storage', error.message);
+        return false;
+      }
+    },
+
     credentials() {
       try {
+        if (!canManageConnection()) {
+          this.clearCredentials();
+          return { url: cfg.url, user: cfg.defaultUsername, pass: '', remember: false };
+        }
         const sessionPass = sessionStorage.getItem(this.credentialKeys[1]) || '';
         const rememberedPass = localStorage.getItem(this.credentialKeys[1]) || '';
         // Remove legacy endpoint/username values; these are fixed by config now.
@@ -56,6 +73,7 @@
     },
 
     saveCredentials(pass, remember) {
+      if (!canManageConnection()) throw Error('ไม่มีสิทธิ์จัดการการเชื่อมต่อ MQTT');
       if (!pass) throw Error('กรุณากรอก MQTT password');
       const brokerUrl = this.normalizeBrokerUrl(cfg.url);
       for (const store of [localStorage, sessionStorage]) {
@@ -67,6 +85,12 @@
     },
 
     autoConnect() {
+      if (!canManageConnection()) {
+        this.clearCredentials();
+        this.disconnect();
+        FarmState.setConnection('offline', 'บัญชีผู้ชมไม่สามารถใช้ MQTT connection credential ได้');
+        return false;
+      }
       const credentials = this.credentials();
       if (!credentials.pass || !credentials.url) {
         FarmState.setConnection('offline', 'กรอก MQTT password เพื่อเชื่อมต่อ');
@@ -76,6 +100,12 @@
     },
 
     connect(pass, remember) {
+      if (!canManageConnection()) {
+        this.disconnect();
+        this.clearCredentials();
+        FarmState.setConnection('offline', 'ไม่มีสิทธิ์จัดการการเชื่อมต่อ MQTT');
+        return false;
+      }
       if (typeof window.mqtt === 'undefined') {
         FarmState.setConnection('error', 'ไม่พบ MQTT.js');
         FarmState.addError('mqtt-library', 'MQTT.js load ไม่สำเร็จ');
