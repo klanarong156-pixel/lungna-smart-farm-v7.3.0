@@ -1,0 +1,36 @@
+name: Validate MQTT Gateway
+
+on:
+  push:
+    branches: [main]
+    paths: ['backend/mqtt-gateway/**', 'dashboard/js/mqtt.js', 'dashboard/js/auth-gate.js', 'tests/**', '.github/workflows/mqtt-gateway.yml']
+  pull_request:
+    paths: ['backend/mqtt-gateway/**', 'dashboard/js/mqtt.js', 'dashboard/js/auth-gate.js', 'tests/**', '.github/workflows/mqtt-gateway.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gateway-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: backend/mqtt-gateway/package-lock.json
+      - name: Install locked dependencies
+        working-directory: backend/mqtt-gateway
+        run: npm ci
+      - name: Test authorization policy and mocked WebSocket/MQTT integration
+        working-directory: backend/mqtt-gateway
+        run: npm test
+      - name: Audit production dependencies
+        working-directory: backend/mqtt-gateway
+        run: npm audit --omit=dev
+      - name: Validate gateway JavaScript syntax
+        run: |
+          node --check backend/mqtt-gateway/src/policy.mjs
+          node --check backend/mqtt-gateway/src/server.mjs

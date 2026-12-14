@@ -1,33 +1,26 @@
 # Build & Verification Report — V7.3.0
 
-วันที่ตรวจ: 8 ธันวาคม 2026 (UTC+7)
+ตรวจล่าสุด: 14 ธันวาคม 2026 (UTC+7)
 
-## ผล build
+## Firmware build
 
-- Source version: `V7.3.0-MQTT-V2-PINMAP`
-- Target: PlatformIO `nodemcuv2` (ESP8266 NodeMCU)
-- PlatformIO Core: 6.2.0
-- คำสั่ง: `python3 -m platformio run -d firmware/esp8266 -e nodemcuv2`
-- ผล: **PASS** — build สำเร็จและสร้าง `firmware.bin`
-- การใช้หน่วยความจำจาก build log: RAM 42,688 / 81,920 bytes (52.1%); Flash 596,640 / 1,044,464 bytes (57.1%)
-- Artifact: [`SmartFarm_V7.3.0.bin`](../releases/firmware/SmartFarm_V7.3.0.bin), 600,800 bytes
-- SHA-256: `2f1040775431f0501a4c7c9bb03e55ec8f514c5d203010e3c9f1362af96cff19` — ตรวจด้วย `sha256sum -c` แล้ว **ผ่าน**
+- Firmware source: `V7.3.0-MQTT-V2-PINMAP` (ESP8266 NodeMCU / PlatformIO `nodemcuv2`). ไม่มีการเปลี่ยน command/topic semantics ของ firmware ใน gateway work.
+- Build: PlatformIO Core 6.2.0, `pio run -d firmware/esp8266` — **PASS**.
+- Memory: RAM 42,752 / 81,920 bytes (52.2%); Flash 597,264 / 1,044,464 bytes (57.2%).
+- Output: [`SmartFarm_V7.3.0.bin`](../releases/firmware/SmartFarm_V7.3.0.bin), 601,424 bytes.
+- SHA-256: `3d99fbbd11743b5e37a83b934bb2a7f22a23a86283c3a05bf326c547ea2ed6b2` — `sha256sum -c` **PASS**.
+- Binary uses only the public EMQX hostname and CA from the firmware source header. Wi-Fi, MQTT login password and OTA password are provisioned on the device, not compiled into this image.
 
-Build แสดง non-fatal warning เรื่อง signedness ใน vendored PubSubClient `publish_P()` และ Python escape-sequence warning จาก ESP8266 `elf2bin.py`; ไม่มี warning เหล่านี้ทำให้ build fail.
+## Source and gateway tests
 
-## ผลตรวจร่วมกับ Dashboard / MQTT
+- `./scripts/pre-deploy-check.sh`: **PASS** (Dashboard JS/JSON, auth/role and UI regressions, state/MQTT v2 contract, service-worker cache, firmware source contract). Optional broker health check was skipped; it requires owner-supplied credentials and does not publish control messages.
+- `backend/mqtt-gateway`: **9 tests PASS** across policy and local mocked WebSocket/MQTT integration; `npm audit --omit=dev`: **0 vulnerabilities**.
+- Gateway tests verify active membership role gates, exact read allowlist, command schema/QoS/retain checks, viewer publish denial, Firebase auth denial and origin rejection. They do not verify live Firebase, EMQX, Cloud Run or device behavior.
 
-- `./scripts/pre-deploy-check.sh`: **ผ่านครบ** — JavaScript/JSON checks, unit/regression suites, Firebase Auth/RTDB rules, MQTT v2 contract, Service Worker cache และ firmware source contract
-- ตรวจว่า Dashboard WSS hostname และ firmware TLS hostname ตรงกัน: **ผ่าน**; WSS endpoint `/mqtt` บน port 8084 ตอบ WebSocket handshake `HTTP 101`, และ firmware TLS endpoint บน port 8883 ผ่าน `openssl s_client` พร้อม hostname/CA verification. ไม่มีการส่ง MQTT PUBLISH. การตรวจนี้ไม่ยืนยัน username/password, ACL หรือ telemetry จริง
-- Dashboard และ firmware ใช้ namespace `smartfarm/v2/`; ESP heartbeat ระบุ `mqtt_protocol: 2`; เอกสาร ACL แยกสิทธิ์ Dashboard/ESP และระบุ rollout v2 พร้อมกัน
+## Deployment and hardware status
 
-## ขอบเขตที่ยังไม่ได้ทดสอบ
+- Gateway code and Dashboard transport are in the working copy, but Cloud Run is **not deployed**. EMQX gateway service identity/ACL/secrets, Firebase production IAM/ADC and the real `gatewayUrl` are not configured. The deployed GitHub Pages URL has not received these changes and cannot yet connect using the new gateway transport.
+- No live Firebase sign-in or membership check, live EMQX subscription/command test, or browser end-to-end test was performed.
+- The firmware was compiled but not flashed. Relay/pump, DHT11, DS3231, Wi-Fi reconnect, OTA and boot/safety behavior still require the owner's hardware. Verify actual wiring and the D0/D3 boot-strap cautions in `docs/relay-logic.md` before connecting loads.
 
-- ยังไม่ได้ sign in Firebase ด้วยบัญชีจริง และยังไม่ได้ตรวจ active membership/RTDB rules บน Firebase deployment ของเจ้าของระบบ
-- ยังไม่ได้ใช้ MQTT credentials เพื่อ subscribe telemetry หรือยืนยัน ACL จริง
-- ไม่ได้แฟลช binary ลง ESP8266 และไม่ได้ทดสอบ relay/pump, DHT11, DS3231, AP setup button, OTA หรือ boot behavior กับ hardware
-- การกำหนด relay D0/D5/D6/D7 และ wiring ต้องตรวจบนบอร์ดจริงก่อนต่อโหลด; ปฏิบัติตามคำเตือน D0 pull-up 10 kΩ และ D3/GPIO0 boot strap ใน `docs/relay-logic.md`
-- เปิด local preview ใน My Browser แล้ว: หน้า Login ปรากฏ, `body[data-auth-state="locked"]`, `#appShell` ยัง `hidden` และไม่มีการกรอกบัญชี/ลองลงชื่อเข้าใช้
-- ตรวจ layout เพิ่มที่ 390×844 และ 1280×720 ด้วย Chromium screenshot: card/inputs/buttons อยู่ใน viewport และไม่พบ horizontal overflow จากภาพตรวจ
-
-Binary นี้ compile จาก source และ broker host/CA ที่อยู่ในโครงการ แต่ไม่มี MQTT login password หรือ Wi-Fi credential ที่ฝังใน image; ต้อง provision credential บนอุปกรณ์อย่างปลอดภัยก่อนใช้งาน และตั้ง EMQX ACL ให้ตรงตามเอกสาร.
+Until the Gateway is deployed and the Dashboard's public WSS URL is configured, the firmware binary is a build artifact only—not evidence that the complete system is live or hardware-validated.

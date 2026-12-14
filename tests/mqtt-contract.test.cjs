@@ -4,8 +4,7 @@ const vm = require('node:vm');
 class CE { constructor(type, options = {}) { this.type = type; this.detail = options.detail; } }
 const config = {
   mqtt: {
-    port: 8084,
-    path: '/mqtt',
+    gatewayUrl: 'wss://gateway.example/ws',
     commandTimeoutMs: 100,
     scheduleCommandTimeoutMs: 100,
     topics: {
@@ -56,11 +55,9 @@ const brokerClient = {
 manager.client = brokerClient;
 
 (async () => {
-  assert.equal(manager.normalizeBrokerUrl('farm-example.emqxsl.com'), 'wss://farm-example.emqxsl.com:8084/mqtt');
-  assert.equal(manager.normalizeBrokerUrl('wss://farm-example.emqxsl.com:8084/mqtt'), 'wss://farm-example.emqxsl.com:8084/mqtt');
-  assert.throws(() => manager.normalizeBrokerUrl('mqtt://farm-example.emqxsl.com:1883'), /WSS/);
-  assert.throws(() => manager.normalizeBrokerUrl('wss://farm-example.emqxsl.com:8884/mqtt'), /8084/);
-  assert.throws(() => manager.normalizeBrokerUrl('wss://farm-example.emqxsl.com/not-mqtt'), /path/);
+  assert.equal(manager.credentials().url, 'wss://gateway.example/ws');
+  assert.equal(manager.credentials().user, 'Firebase Authentication');
+  assert.equal(manager.credentials().pass, '', 'browser never stores a broker password');
 
   context.document.body.dataset.userRole = 'viewer';
   const publishCountBeforeViewerAttempts = published.length;
@@ -69,8 +66,7 @@ manager.client = brokerClient;
   await assert.rejects(manager.commandSchedule('pump', {}), /โหมดผู้ชม/);
   assert.equal(manager.credentials().pass, '', 'viewer must not receive a saved publisher credential');
   assert.equal(stored.has('sf.mqtt.pass'), false, 'saved publisher credential is cleared for viewer sessions');
-  assert.equal(manager.connect('saved-publisher-secret', true), false, 'viewer cannot initiate a broker connection');
-  assert.equal(manager.client, null, 'viewer connection attempt disconnects any existing MQTT client');
+  assert.equal(manager.client, brokerClient, 'viewer may keep a read-only gateway connection');
   assert.equal(published.length, publishCountBeforeViewerAttempts, 'viewer role cannot publish any actuator command');
   context.document.body.dataset.userRole = 'operator';
   manager.client = brokerClient;
@@ -169,5 +165,5 @@ manager.client = brokerClient;
   assert.equal(state.get().emergency.active, true);
   manager.message('smartfarm/v2/system/error', JSON.stringify({ code: 'RELAY_BLOCKED', message: 'Emergency Stop active' }), false);
   assert.equal(state.get().systemError.code, 'RELAY_BLOCKED');
-  console.log('PASS MQTT contract v2: viewer publish denial, authenticated operator relay/mode/schedule commands, schedule ESP ACK, invalid payload and offline reset');
+  console.log('PASS MQTT gateway contract: viewer publish denial, operator relay/mode/schedule commands, ESP ACK, invalid payload and offline reset');
 })().catch(error => { console.error(error); process.exitCode = 1; });

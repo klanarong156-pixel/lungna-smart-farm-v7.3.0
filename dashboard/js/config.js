@@ -1,10 +1,7 @@
 window.SmartFarmConfig = Object.freeze({
   mqtt: {
-    url: 'wss://w1ee1d8d.ala.asia-southeast1.emqxsl.com:8084/mqtt',
-    transport: 'wss',
-    port: 8084,
-    path: '/mqtt',
-    defaultUsername: 'smartfarm-dashboard',
+    // Set this to the deployed Cloud Run endpoint, e.g. wss://<service>.run.app/ws.
+    gatewayUrl: 'wss://YOUR_CLOUD_RUN_SERVICE.run.app/ws',
     // Three missed 10-second firmware beats provide tolerance for Wi-Fi jitter.
     heartbeatTimeoutMs: 30000,
     commandTimeoutMs: 9000,

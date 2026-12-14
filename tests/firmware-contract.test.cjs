@@ -4,7 +4,6 @@ const fs = require('node:fs');
 const source = fs.readFileSync('firmware/esp8266/src/main.ino', 'utf8');
 const secretsHeader = fs.readFileSync('firmware/esp8266/src/emqx_secrets.h', 'utf8');
 const workflow = fs.readFileSync('.github/workflows/firmware.yml', 'utf8');
-const dashboardConfig = fs.readFileSync('dashboard/js/config.js', 'utf8');
 
 assert.match(source, /#define SMARTFARM_VERSION "V7\.3\.0-MQTT-V2-PINMAP"/);
 assert.match(workflow, /Read release version from firmware source/);
@@ -28,7 +27,7 @@ assert.match(workflow, /steps\.emqx\.outputs\.configured == 'true'/);
 assert.doesNotMatch(source, /hivemq\.cloud/i);
 assert.doesNotMatch(workflow, /MQTT_USERNAME|MQTT_PASSWORD/);
 assert.match(source, /MQTT_RECOMMENDED_USERNAME\[\] = "smartfarm-device"/);
-assert.match(dashboardConfig, /defaultUsername: 'smartfarm-dashboard'/);
+assert.match(fs.readFileSync('dashboard/js/config.js', 'utf8'), /gatewayUrl:/, 'Dashboard uses gateway URL, not direct broker credentials');
 assert.match(source, /#define ENABLE_HTTP_OTA 0/);
 assert.match(source, /#define RTC_SDA D2/);
 assert.match(source, /#define RTC_SCL D1/);

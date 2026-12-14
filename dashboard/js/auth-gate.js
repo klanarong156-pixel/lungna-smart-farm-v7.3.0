@@ -70,6 +70,13 @@ async function startFirebaseGate() {
     const firebaseApp = appSdk.initializeApp(firebaseConfig);
     const auth = authSdk.getAuth(firebaseApp);
     const database = databaseSdk.getDatabase(firebaseApp);
+    window.SmartFarmAuth = Object.freeze({
+      getIdToken: async forceRefresh => {
+        const user = auth.currentUser;
+        if (!user) throw Error('ต้องเข้าสู่ระบบ Firebase ก่อนเชื่อมต่อ MQTT Gateway');
+        return user.getIdToken(Boolean(forceRefresh));
+      }
+    });
     const { browserSessionPersistence, onAuthStateChanged, setPersistence, signInWithEmailAndPassword, signOut } = authSdk;
     const { get, onValue, ref } = databaseSdk;
 
@@ -80,15 +87,14 @@ async function startFirebaseGate() {
     let stopWatchingMembership = null;
 
     const dashboardScripts = [
-      'https://unpkg.com/mqtt@5.14.1/dist/mqtt.min.js',
-      './js/config.js?v=3.0.0',
+      './js/config.js?v=4.0.0',
       './js/state.js?v=2.1.0',
-      './js/mqtt.js?v=3.0.0',
+      './js/mqtt.js?v=4.0.0',
       './js/command-flow.js?v=2.0.0',
       './js/sensor-alerts.js?v=2.0.0',
       './js/ai-config.js?v=2.2.0',
       './js/ai-assistant.js?v=2.1.0',
-      './js/app.js?v=3.0.0'
+      './js/app.js?v=4.0.0'
     ];
 
     async function loadDashboardAfterAuthorization(uid) {

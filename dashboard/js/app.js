@@ -131,7 +131,7 @@
     history.replaceState(null, '', `#${hashPage}`);
     window.scrollTo(0, 0);
     if (page === 'records') setRecordsView(openFinance ? 'finance' : 'events');
-    if (page === 'system' && requestedPage === 'system') requestAnimationFrame(() => $('mqttPass')?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+    if (page === 'system' && requestedPage === 'system') requestAnimationFrame(() => $('connectBtn')?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
   }
   document.querySelectorAll('[data-nav]').forEach(el => el.addEventListener('click', () => navigate(el.dataset.nav)));
   document.querySelectorAll('[data-route]').forEach(el => el.addEventListener('click', () => navigate(el.dataset.route)));
@@ -547,7 +547,7 @@
   }
   function render(s) {
     const conn = $('connection'); conn.dataset.state = s.connection; conn.querySelector('span').textContent = `MQTT · ${labels[s.connection] || s.connection}`;
-    const connectionCopy = { offline: ['พร้อมเชื่อมต่อ', 'รอ MQTT password สำหรับการเชื่อมต่อครั้งแรก', 'พร้อม'], connecting: ['กำลังเชื่อมต่อ MQTT', 'กำลังตรวจสอบ broker และสมัครรับข้อมูลจากฟาร์ม', 'กำลังเชื่อมต่อ'], online: ['เชื่อมต่อ MQTT แล้ว', 'กำลังรอ heartbeat และสถานะจริงจาก ESP8266', 'ออนไลน์'], reconnecting: ['กำลังเชื่อมต่อใหม่', s.connectionReason || 'ระบบจะลองเชื่อมต่อใหม่อัตโนมัติ', 'กำลังลองใหม่'], error: ['เชื่อมต่อไม่สำเร็จ', s.connectionReason || 'ตรวจสอบ password และการเข้าถึง broker', 'ต้องตรวจสอบ'] }[s.connection] || ['สถานะ MQTT', s.connectionReason || 'ยังไม่มีข้อมูล', 'ตรวจสอบ'];
+    const connectionCopy = { offline: ['พร้อมเชื่อมต่อ', 'รอเชื่อมต่อ MQTT Gateway', 'พร้อม'], connecting: ['กำลังเชื่อมต่อ MQTT', 'กำลังตรวจสอบ Firebase Auth และสมัครรับข้อมูลจากฟาร์ม', 'กำลังเชื่อมต่อ'], online: ['เชื่อมต่อ MQTT แล้ว', 'กำลังรอ heartbeat และสถานะจริงจาก ESP8266', 'ออนไลน์'], reconnecting: ['กำลังเชื่อมต่อใหม่', s.connectionReason || 'ระบบจะลองเชื่อมต่อใหม่อัตโนมัติ', 'กำลังลองใหม่'], error: ['เชื่อมต่อไม่สำเร็จ', s.connectionReason || 'ตรวจสอบ Firebase membership, Gateway URL และการเข้าถึง broker', 'ต้องตรวจสอบ'] }[s.connection] || ['สถานะ MQTT', s.connectionReason || 'ยังไม่มีข้อมูล', 'ตรวจสอบ'];
     const heroConnection = $('heroConnection'); if (heroConnection) { heroConnection.dataset.state = s.connection; heroConnection.querySelector('b').textContent = `MQTT · ${labels[s.connection] || s.connection}`; }
     if ($('profileMqtt')) $('profileMqtt').textContent = labels[s.connection] || s.connection;
     if ($('profileConnectionReason')) $('profileConnectionReason').textContent = s.connectionReason || 'ยังไม่มีรายละเอียด';
@@ -611,18 +611,12 @@
     render(snapshot);
   });
   window.setInterval(() => renderHomeInsights(FarmState.get()), 60000);
-  $('connectBtn').addEventListener('click', () => { if(!requireRole(mayManageMqttConnection,'ไม่มีสิทธิ์จัดการการเชื่อมต่อ MQTT'))return; const ok=FarmMqtt.connect($('mqttPass').value,$('rememberMqtt').checked); $('mqttFeedback').textContent=ok?'กำลังเริ่มเชื่อมต่อ EMQX…':'กรอก MQTT password ให้ถูกต้อง'; if(ok)$('mqttPass').value=''; });
-  $('disconnectBtn').addEventListener('click', () => { if(requireRole(mayManageMqttConnection,'ไม่มีสิทธิ์จัดการการเชื่อมต่อ MQTT'))FarmMqtt.disconnect(); });
-  $('clearCredentials').addEventListener('click', () => { try { FarmMqtt.disconnect(); for(const store of [localStorage,sessionStorage]) for(const key of ['sf.mqtt.url','sf.mqtt.user','sf.mqtt.pass'])store.removeItem(key); $('brokerHost').textContent=SmartFarmConfig.mqtt.url; $('mqttUser').textContent=SmartFarmConfig.mqtt.defaultUsername; $('mqttPass').value=''; $('rememberMqtt').checked=false; $('mqttFeedback').textContent='ตัดการเชื่อมต่อและล้าง MQTT credential ที่บันทึกในเบราว์เซอร์แล้ว'; toast('ตัดการเชื่อมต่อและล้าง credential แล้ว'); } catch(error) { $('mqttFeedback').textContent=`ล้างข้อมูลไม่สำเร็จ: ${error.message}`; } });
-  const credentials=FarmMqtt.credentials(); $('brokerHost').textContent=credentials.url; $('mqttUser').textContent=credentials.user; $('rememberMqtt').checked=credentials.remember;
-  if (credentials.pass && credentials.url) {
-    $('mqttFeedback').textContent='พบ credential ที่บันทึกไว้ · กำลังเชื่อมต่ออัตโนมัติ…';
-    window.setTimeout(() => FarmMqtt.autoConnect(), 180);
-  } else if (credentials.pass) {
-    $('mqttFeedback').textContent='กรอก MQTT password แล้วกดบันทึกและเชื่อมต่อ';
-  } else {
-    $('mqttFeedback').textContent='กรอก MQTT password เพื่อเริ่มเชื่อมต่อ';
-  }
+  $('connectBtn').addEventListener('click', () => { if(!requireRole(() => Boolean(currentRole()),'ต้องเข้าสู่ระบบก่อนเชื่อมต่อ'))return; const ok=FarmMqtt.connect(); $('mqttFeedback').textContent=ok?'กำลังเชื่อมต่อ MQTT Gateway ด้วยบัญชี Firebase…':'ยังเชื่อมต่อไม่ได้ ตรวจ Gateway URL และ Firebase Auth'; });
+  $('disconnectBtn').addEventListener('click', () => { if(requireRole(() => Boolean(currentRole()),'ต้องเข้าสู่ระบบก่อน'))FarmMqtt.disconnect(); });
+  $('clearCredentials').addEventListener('click', () => { try { FarmMqtt.disconnect(); FarmMqtt.clearCredentials(); $('brokerHost').textContent=SmartFarmConfig.mqtt.gatewayUrl; $('mqttUser').textContent='Firebase Authentication'; $('mqttFeedback').textContent='ตัดการเชื่อมต่อและล้าง credential MQTT เดิมจากเบราว์เซอร์แล้ว'; toast('ตัดการเชื่อมต่อและล้าง credential เดิมแล้ว'); } catch(error) { $('mqttFeedback').textContent=`ล้างข้อมูลไม่สำเร็จ: ${error.message}`; } });
+  const credentials=FarmMqtt.credentials(); $('brokerHost').textContent=credentials.url || 'ยังไม่ได้ตั้งค่า Gateway URL'; $('mqttUser').textContent=credentials.user;
+  $('mqttFeedback').textContent='กำลังเตรียมการเชื่อมต่อ MQTT Gateway หลัง Firebase ตรวจสมาชิกแล้ว…';
+  window.setTimeout(() => FarmMqtt.autoConnect(), 180);
 
   function loadFinance() { try { const x=JSON.parse(localStorage.getItem('sf.finance')||'[]'); return Array.isArray(x)?x:[]; } catch(e) { FarmState.addError('finance-storage',e.message); return []; } }
   function paintFinance() {

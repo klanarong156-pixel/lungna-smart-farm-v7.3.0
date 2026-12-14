@@ -7,7 +7,7 @@ Dashboard เป็นเว็บ static ไฟล์ที่ส่งไป�
 - **GitHub Pages** — ใช้ workflow ที่เตรียมไว้แล้ว เหมาะกับการเผยแพร่ผ่าน repository; push ไป `main` แล้ว workflow จะ deploy อัตโนมัติ
 - **Firebase Hosting** — เผยแพร่ไฟล์จาก `dashboard/` ไปยัง Firebase project `lungna-smart-farm`
 
-ทั้งสองช่องทางเผยแพร่หน้าเว็บต่อสาธารณะ และใช้ dashboard ชุดเดียวกัน ปัจจุบัน deploy ไปแล้วที่ [GitHub Pages](https://klanarong156-pixel.github.io/lungna-smart-farm/) และ [Firebase Hosting](https://lungna-smart-farm.web.app/)
+ทั้งสองช่องทางเผยแพร่หน้าเว็บต่อสาธารณะ และใช้ dashboard ชุดเดียวกัน URL [GitHub Pages](https://klanarong156-pixel.github.io/lungna-smart-farm/) และ [Firebase Hosting](https://lungna-smart-farm.web.app/) เป็น deployment เดิม; source ที่เพิ่ม Firebase-authenticated MQTT Gateway ยังไม่ได้เผยแพร่ และจะใช้งาน MQTT ไม่ได้จนกว่า Gateway จะถูก deploy และกำหนด URL จริงใน `dashboard/js/config.js`.
 
 ## ก่อน deploy
 
@@ -55,7 +55,7 @@ Dashboard บังคับ Firebase Email/Password Authentication และต
 - Firebase Hosting: `lungna-smart-farm.web.app` และ/หรือ `lungna-smart-farm.firebaseapp.com`
 - Custom domain: เพิ่ม hostname ของโดเมนนั้น
 
-สร้าง Firebase Auth user และกำหนด membership `/members/{uid}` ที่ active ตาม role ที่ต้องการด้วยช่องทางผู้ดูแลที่เชื่อถือได้; ใช้ `database.rules.json` และทำตาม [`firebase-auth-setup.md`](firebase-auth-setup.md). Role ใน Firebase ควบคุม Dashboard เท่านั้น ส่วนสิทธิ์สั่ง MQTT ต้องบังคับซ้ำด้วย EMQX ACL.
+สร้าง Firebase Auth user และกำหนด membership `/members/{uid}` ที่ active ตาม role ที่ต้องการด้วยช่องทางผู้ดูแลที่เชื่อถือได้; ใช้ `database.rules.json` และทำตาม [`firebase-auth-setup.md`](firebase-auth-setup.md). Role ใน Firebase ถูกตรวจซ้ำใน MQTT Gateway ก่อนอนุญาต subscribe/publish; EMQX ACL จำกัด gateway service identity และ ESP device identity อีกชั้นหนึ่ง.
 
 ## ตั้งค่า public config และ secrets
 
@@ -103,7 +103,7 @@ unset MQTT_HEALTHCHECK MQTT_URL MQTT_USERNAME MQTT_PASSWORD EXPECTED_FIRMWARE
 
 1. เปิด URL ผ่าน HTTPS แล้วตรวจว่า unauthenticated session เห็นหน้า Login เท่านั้น และ HTML/CSS/JavaScript/รูปภาพ/manifest โหลดได้โดยไม่มี 404
 2. ตรวจว่า active member ผ่านเข้าได้, บัญชีที่ไม่มี/ปิด membership ถูกปฏิเสธ และ role/route/action ตรงตาม policy; หลังเข้าแล้วทดสอบ telemetry/commands เฉพาะบนอุปกรณ์ทดสอบ
-3. browser ที่ไม่มี MQTT password ที่ถูกต้องจะเชื่อม broker/สั่งงานไม่ได้; ห้ามฝังหรือแจก credential ที่มีสิทธิ์ publish ในเว็บไซต์สาธารณะ และต้องใช้ EMQX ACL จำกัด topic
+3. Dashboard เชื่อมเฉพาะ WSS Gateway ด้วย Firebase ID token; ตรวจ Viewer อ่านอย่างเดียว, Operator/Owner ตามสิทธิ์, disabled membership ถูกปฏิเสธ และ Gateway ปฏิเสธ retained/invalid commands. EMQX credential ต้องไม่ปรากฏใน browser.
 4. ถ้าต้องตรวจฮาร์ดแวร์ ให้รัน MQTT hardware check ตามด้านบน; การ deploy ไม่ได้ยืนยันว่า broker หรือ ESP เชื่อมต่อปกติ
 5. หากเปิด AI ให้ทดสอบ Turnstile, origin และ rate limit พร้อมกำหนด usage budget ที่ผู้ให้บริการ AI
 
@@ -114,3 +114,8 @@ unset MQTT_HEALTHCHECK MQTT_URL MQTT_USERNAME MQTT_PASSWORD EXPECTED_FIRMWARE
 - [GitHub Actions variables](https://docs.github.com/actions/learn-github-actions/variables)
 - [GitHub Actions secrets](https://docs.github.com/actions/security-guides/using-secrets-in-github-actions)
 - [Cloudflare Workers secrets](https://developers.cloudflare.com/workers/configuration/secrets/)
+
+
+## MQTT Gateway (Cloud Run)
+
+Dashboard source รุ่น gateway ไม่เชื่อม EMQX โดยตรงแล้ว. ก่อน deploy Dashboard รุ่นนี้ ให้ deploy `backend/mqtt-gateway/` ตาม [`คู่มือ gateway`](../backend/mqtt-gateway/README.md), ตั้ง Firebase Admin ADC, Secret Manager สำหรับ EMQX, `ALLOWED_ORIGINS` และ EMQX deny-by-default ACL. จากนั้นเปลี่ยน `gatewayUrl` ใน `dashboard/js/config.js` เป็น `wss://<cloud-run-service>/ws` แล้ว deploy frontend. ถ้า URL ยังเป็น placeholder, MQTT Gateway connection จะไม่ทำงาน. หน้า GitHub Pages/Firebase Hosting ที่อยู่เดิมยังไม่อัปเดตจนกว่าจะ publish source changes.
