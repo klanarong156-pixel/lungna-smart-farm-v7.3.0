@@ -111,6 +111,8 @@
 
   function setEspOffline(reason = 'offline') {
     state.espOnline = false;
+    state.heartbeatAt = 0;
+    state.device = null;
     state.mode = null;
     state.connectionReason = reason;
     Object.keys(state.relays).forEach(id => { state.relays[id] = null; });
